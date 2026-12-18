@@ -1,7 +1,7 @@
 ---
 title: Registro de Alterações (Changelog)
 tags: [starker-games, changelog, historico, handoff]
-updated: 2026-12-02
+updated: 2026-12-17
 ---
 
 # Registro de Alterações — STARKER GAMES
@@ -9,6 +9,32 @@ updated: 2026-12-02
 Voltar ao [[00 - Painel STARKER GAMES]] | Ver [[04 - Plano de Etapas e Checklist]].
 
 > **Instrução para todas as IAs:** Toda alteração concluída deve ganhar uma nova entrada com data, resumo, arquivos tocados, testes executados e próximo passo.
+
+---
+
+## [2026-12-17] Sessão 4 — Publicação do Repositório no GitHub
+
+### O que foi feito
+- **Primeiro commit real do projeto:** os 79 arquivos do projeto (código, testes, documentação, assets e scripts) foram versionados no commit `cd73f89` na branch `master`.
+- **Repositório público criado:** `https://github.com/todossaodigitais/starker-games` (remoto `origin` configurado).
+- **Higiene do repositório:** `.gitignore` atualizado para ignorar `.obsidian/`, `*.tsbuildinfo` e `.claude/settings.local.json`; revisão confirmou que nenhum token, `.env` ou `node_modules` foi versionado.
+- **Portabilidade do script de sync:** `scripts/sync-obsidian.mjs` agora usa `os.homedir()` em vez de caminho fixo `C:\Users\franj\...`, respeitando `STARKER_OBSIDIAN_DIR` quando definido.
+
+### Arquivos alterados
+- `.gitignore`
+- `scripts/sync-obsidian.mjs`
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm test` — 24 testes passando, 0 falhas.
+- `npm run build` — build de produção concluído com sucesso.
+- `npm run sync:obsidian` — 7 notas sincronizadas.
+- Push para `origin/master` concluído via GitHub CLI (`gh`).
+
+### Próximo passo recomendado
+- Compartilhar `https://github.com/todossaodigitais/starker-games` com a pessoa desejada.
+- Quando autorizado, empacotar a versão Android com Capacitor.
 
 ---
 

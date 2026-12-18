@@ -2,7 +2,7 @@
 title: Painel STARKER GAMES
 tags: [starker-games, moc, dashboard, segunda-memoria]
 status: ativo
-updated: 2026-12-02
+updated: 2026-12-17
 ---
 
 # Painel Central — STARKER GAMES
@@ -12,14 +12,18 @@ updated: 2026-12-02
 
 ## Estado Atual e Próximo Passo
 
-- **Etapas concluídas:** **Etapas 0 a 9** implementadas com testes unitários (20 testes passando), modo imersivo em tela cheia para jogos (estilo Clash Royale) e arquitetura de cards modulares compactos em Home, Catálogo, Salas e Torneios.
+- **Etapas concluídas:** **Etapas 0 a 9** implementadas com testes unitários (24 testes passando), modo imersivo em tela cheia para jogos (estilo Clash Royale), arquitetura de cards modulares compactos em Home, Catálogo, Salas e Torneios, Super Jogo da Velha (Ultimate Tic-Tac-Toe) e Pontos e Quadrados com grades 3×3 a 6×6.
 - **Build e Testes verificados:**
-  - `npm test` passou com código `0` (20 testes unitários em `tests/games/` e `tests/offline/`, `20 pass`, `0 fail`).
-  - `npm run build` (`tsc -b && vite build`) passou com código `0` (`dist/` gerado com sucesso em ~13.7s).
+  - `npm test` passou com código `0` (24 testes unitários em `tests/games/` e `tests/offline/`, `24 pass`, `0 fail`).
+  - `npm run build` (`tsc -b && vite build`) passou com código `0` (`dist/` gerado com sucesso).
+- **Publicação no GitHub (2026-12-17):**
+  - Repositório público criado em `https://github.com/todossaodigitais/starker-games` (branch `master`, remoto `origin`).
+  - `scripts/sync-obsidian.mjs` passou a resolver o caminho do Vault com `os.homedir()`, mantendo compatibilidade com `STARKER_OBSIDIAN_DIR`.
 - **Próximo passo imediato para a próxima IA / Usuário:**
-  1. Testar visualmente a nova interface em cards e o modo imersivo de tela cheia no servidor local (`npm run dev`).
-  2. Quando o usuário solicitar, instalar `@capacitor/android`, executar `npx cap add android` e `npx cap sync android` para empacotar o APK/AAB no Android Studio.
-- **Política de GitHub:** **NÃO** fazer push para o GitHub automaticamente; aguardar pedido explícito do usuário.
+  1. Compartilhar o repositório `https://github.com/todossaodigitais/starker-games` com a pessoa desejada (ou adicionar como colaboradora, se preferir mantê-lo privado).
+  2. Testar visualmente a interface em cards e o modo imersivo de tela cheia no servidor local (`npm run dev`).
+  3. Quando o usuário solicitar, instalar `@capacitor/android`, executar `npx cap add android` e `npx cap sync android` para empacotar o APK/AAB no Android Studio.
+- **Política de GitHub:** **NÃO** fazer push para o GitHub automaticamente; aguardar pedido explícito do usuário. O push de 2026-12-17 foi autorizado explicitamente pelo usuário.
 
 ---
 
