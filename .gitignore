@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+*.local
+
+# Native Capacitor platforms (generated when adding android/ios)
+android/app/build/
+android/.gradle/
+
+# Logs & OS
+logs/
+*.log
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Local tooling / editor
+.obsidian/
+*.tsbuildinfo
+.claude/settings.local.json

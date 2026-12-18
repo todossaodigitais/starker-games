@@ -1,0 +1,75 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-navy-deep);
+    color: var(--color-white);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(212, 169, 79, 0.08) 0%, transparent 40%),
+      radial-gradient(circle at 85% 15%, rgba(15, 42, 90, 0.85) 0%, transparent 45%),
+      var(--color-navy-deep);
+    color: var(--color-white);
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  button:not(:disabled),
+  a[href],
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold-light);
+    outline-offset: 2px;
+  }
+}
+
+.starker-gold-gradient {
+  background: linear-gradient(135deg, var(--color-gold-light) 0%, var(--color-gold) 55%, #b78932 100%);
+}
+
+.starker-gold-text {
+  background: linear-gradient(135deg, #fff1c2 0%, var(--color-gold-light) 45%, var(--color-gold) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.starker-surface {
+  background: linear-gradient(180deg, rgba(15, 42, 90, 0.92) 0%, rgba(10, 24, 61, 0.96) 100%);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+.starker-surface-gold {
+  background: linear-gradient(160deg, rgba(23, 58, 120, 0.85) 0%, rgba(15, 42, 90, 0.96) 100%);
+  border: 1px solid var(--border-gold);
+  box-shadow: var(--shadow-card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

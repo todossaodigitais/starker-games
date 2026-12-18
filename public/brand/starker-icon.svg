@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="goldGrad" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5D37A" />
+      <stop offset="50%" stop-color="#D4A94F" />
+      <stop offset="100%" stop-color="#B0842F" />
+    </linearGradient>
+    <linearGradient id="navyGrad" x1="64" y1="26" x2="64" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F2A5A" />
+      <stop offset="100%" stop-color="#0A183D" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="#0A183D" />
+  <!-- Crown -->
+  <path
+    d="M42 32L37 18L51 25L64 11L77 25L91 18L86 32H42Z"
+    fill="url(#goldGrad)"
+    stroke="#F5D37A"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+  <polygon points="64,19 68,24 64,29 60,24" fill="#0F2A5A" />
+  <!-- Shield -->
+  <path
+    d="M28 40L64 31L100 40V71C100 94 83 109 64 117C45 109 28 94 28 71V40Z"
+    fill="url(#navyGrad)"
+    stroke="url(#goldGrad)"
+    stroke-width="4.5"
+    stroke-linejoin="round"
+  />
+  <!-- Stylized S -->
+  <path
+    d="M80 51H56C50.5 51 47 54.5 47 59.5C47 64.5 50.5 67.5 56 68.5L72 71C77.5 72 81 75 81 80.5C81 86 76.5 90 70 90H46"
+    stroke="url(#goldGrad)"
+    stroke-width="11"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

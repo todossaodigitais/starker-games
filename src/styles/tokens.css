@@ -1,0 +1,28 @@
+:root {
+  /* Paleta Oficial STARKER GAMES */
+  --color-navy-deep: #0a183d;
+  --color-navy-dark: #0f2a5a;
+  --color-navy-surface: #133166;
+  --color-navy-elevated: #173a78;
+  --color-gold: #d4a94f;
+  --color-gold-light: #f5d37a;
+  --color-gold-dark: #a67c2e;
+  --color-white: #ffffff;
+  --color-slate-blue: #a9b4c7;
+  --color-success: #22c55e;
+  --color-danger: #ef4444;
+
+  /* Tipografia */
+  --font-display: 'Montserrat', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Poppins', system-ui, -apple-system, sans-serif;
+
+  /* Superfícies e Bordas */
+  --border-subtle: rgba(169, 180, 199, 0.16);
+  --border-gold: rgba(212, 169, 79, 0.42);
+  --shadow-card: 0 12px 32px rgba(4, 10, 28, 0.42);
+  --shadow-gold: 0 8px 24px rgba(212, 169, 79, 0.22);
+
+  /* Espaçamento de área segura Mobile/Capacitor */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
