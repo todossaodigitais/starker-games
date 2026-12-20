@@ -25,6 +25,7 @@ import { StarkerLogo } from '@/components/brand/StarkerLogo';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { OfflineBanner } from '@/components/ui/States';
+import { useNativeBackButton } from '@/hooks/useNativeBackButton';
 import { useApp } from '@/services/appContext';
 
 const PRIMARY_NAV = [
@@ -67,6 +68,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  useNativeBackButton();
   const isGameView = location.pathname.startsWith('/jogar/');
 
   if (isGameView) {
@@ -98,6 +100,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
+                replace
                 className={({ isActive }) =>
                   `flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                     isActive
@@ -129,6 +132,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 <NavLink
                   key={item.to}
                   to={item.to}
+                  replace
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                       isActive
@@ -252,6 +256,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
               key={item.to}
               to={item.to}
               end={item.to === '/'}
+              replace
               className={({ isActive }) =>
                 `flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-medium transition ${
                   isActive ? 'text-[#F5D37A]' : 'text-[#A9B4C7] hover:text-white'
@@ -295,6 +300,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                     key={item.to}
                     to={item.to}
                     end={item.to === '/'}
+                    replace
                     onClick={() => setMobileMenuOpen(false)}
                     className={({ isActive }) =>
                       `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${

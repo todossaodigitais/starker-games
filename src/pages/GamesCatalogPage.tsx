@@ -1,48 +1,58 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Search, WifiOff } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowRight, ChevronRight, Search } from 'lucide-react';
+import { CollectionIcon } from '@/components/games/CollectionIcon';
 import { GameActionModal } from '@/components/games/GameActionModal';
-import { GameArtThumb } from '@/components/games/GameArtThumb';
+import { GameTile } from '@/components/games/GameTile';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/States';
-import { GAMES_CATALOG, type GameCatalogItem, type GameCategory } from '@/services/demoData';
-
-const CATEGORIES: Array<'Todos' | GameCategory> = [
-  'Todos',
-  'Tabuleiro',
-  'Estratégia',
-  'Lógica',
-  'Cartas',
-  'Palavras',
-];
+import { useApp } from '@/services/appContext';
+import {
+  GAME_COLLECTIONS,
+  GAMES_CATALOG,
+  type GameCatalogItem,
+  type GameCollectionItem,
+} from '@/services/demoData';
 
 export function GamesCatalogPage() {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { notify } = useApp();
 
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<'Todos' | GameCategory>('Todos');
   const [modeFilter, setModeFilter] = useState<'all' | 'online' | 'offline'>(
     searchParams.get('modo') === 'offline' ? 'offline' : 'all'
   );
   const [selectedGame, setSelectedGame] = useState<GameCatalogItem | null>(null);
 
-  const filteredGames = useMemo(() => {
-    return GAMES_CATALOG.filter((game) => {
-      const matchesQuery =
-        !query.trim() ||
-        game.name.toLowerCase().includes(query.toLowerCase()) ||
-        game.description.toLowerCase().includes(query.toLowerCase());
-      const matchesCat = category === 'Todos' || game.category === category;
-      const matchesMode =
-        modeFilter === 'all' ||
-        (modeFilter === 'online' && game.supportsOnline) ||
-        (modeFilter === 'offline' && game.supportsOffline);
+  const filteredCollections = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
 
-      return matchesQuery && matchesCat && matchesMode;
-    });
-  }, [query, category, modeFilter]);
+    return GAME_COLLECTIONS.map((collection) => ({
+      ...collection,
+      items: collection.items.filter((item) => {
+        const matchesQuery =
+          !normalizedQuery ||
+          item.name.toLowerCase().includes(normalizedQuery) ||
+          collection.name.toLowerCase().includes(normalizedQuery);
+        const matchesMode =
+          modeFilter === 'all' ||
+          (modeFilter === 'online' && item.modalities.includes('Online')) ||
+          (modeFilter === 'offline' &&
+            (item.modalities.includes('Solo') || item.modalities.includes('Local')));
+
+        return matchesQuery && matchesMode;
+      }),
+    })).filter((collection) => collection.items.length > 0);
+  }, [query, modeFilter]);
+
+  const totalGames = GAME_COLLECTIONS.reduce((total, c) => total + c.items.length, 0);
+  const availableGames = GAME_COLLECTIONS.reduce(
+    (total, c) => total + c.items.filter((item) => item.status === 'Disponível').length,
+    0
+  );
 
   const handleModeChange = (next: 'all' | 'online' | 'offline') => {
     setModeFilter(next);
@@ -51,6 +61,23 @@ export function GamesCatalogPage() {
     } else {
       setSearchParams({});
     }
+  };
+
+  const handleItemClick = (item: GameCollectionItem) => {
+    const catalogGame = item.slug
+      ? GAMES_CATALOG.find((game) => game.slug === item.slug)
+      : undefined;
+
+    if (catalogGame) {
+      setSelectedGame(catalogGame);
+      return;
+    }
+
+    notify(
+      'Em breve no clube',
+      `"${item.name}" está no roadmap e chega em uma próxima etapa da STARKER GAMES.`,
+      'info'
+    );
   };
 
   return (
@@ -63,7 +90,9 @@ export function GamesCatalogPage() {
             Catálogo de Jogos
           </h1>
           <p className="mt-1 text-xs text-[#A9B4C7]">
-            Toque em qualquer card para escolher jogar contra a IA, modo local de 2 jogadores ou criar sala online.
+            Escolha uma coleção e toque no jogo: contra a IA, modo local ou sala online.{' '}
+            <span className="text-[#F5D37A]">{availableGames} jogáveis agora</span> •{' '}
+            {totalGames} títulos no roadmap.
           </p>
         </div>
 
@@ -86,106 +115,105 @@ export function GamesCatalogPage() {
         </div>
       </div>
 
-      {/* Busca e Filtros de Categorias */}
-      <Card padding="sm" className="space-y-3">
+      {/* Busca */}
+      <Card padding="sm">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#A9B4C7]" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar por nome (ex.: Dominó, Xadrez, Velha, Damas)..."
+            placeholder="Buscar por jogo ou coleção (ex.: Dominó, UNO, Retrô, Xadrez)..."
             className="w-full rounded-xl border border-[#A9B4C7]/20 bg-[#0A183D] py-2.5 pr-4 pl-10 text-sm text-white placeholder:text-[#A9B4C7]/60"
           />
         </div>
-        <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategory(cat)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                category === cat
-                  ? 'bg-[#D4A94F] text-[#0A183D] font-bold shadow-sm'
-                  : 'bg-[#0A183D] text-[#A9B4C7] border border-[#A9B4C7]/20 hover:text-white'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
       </Card>
 
-      {/* Grid de Cards Quadrados Compactos */}
-      {filteredGames.length === 0 ? (
+      {/* Cards de Coleções com prévia de 2 jogos */}
+      {filteredCollections.length === 0 ? (
         <EmptyState
           title="Nenhum jogo encontrado"
-          description="Ajuste sua busca ou limpe os filtros de categoria e modalidade."
+          description="Ajuste sua busca ou limpe o filtro de modalidade."
           actionLabel="Limpar filtros"
           onAction={() => {
             setQuery('');
-            setCategory('Todos');
             handleModeChange('all');
           }}
         />
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-          {filteredGames.map((game) => {
-            const isAvailable = game.status === 'Disponível';
+        <div className="space-y-4">
+          {filteredCollections.map((collection) => {
+            const availableCount = collection.items.filter(
+              (item) => item.status === 'Disponível'
+            ).length;
+            const collectionPath = `/jogos/${collection.id}`;
+
             return (
-              <button
-                key={game.id}
-                type="button"
-                onClick={() => setSelectedGame(game)}
-                className="group relative flex flex-col items-center justify-between rounded-2xl border border-[#A9B4C7]/20 bg-[#0F2A5A]/60 p-3.5 text-center transition-all hover:-translate-y-1 hover:border-[#D4A94F]/70 hover:bg-[#0F2A5A]/90 hover:shadow-lg focus:outline-none"
-              >
-                {/* Badges de Topo */}
-                <div className="w-full flex items-center justify-between gap-1 mb-2">
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
-                      isAvailable
-                        ? 'bg-[#22C55E]/15 text-[#4ADE80] border border-[#22C55E]/30'
-                        : 'bg-[#F5D37A]/15 text-[#F5D37A] border border-[#D4A94F]/30'
-                    }`}
-                  >
-                    {isAvailable ? 'Jogável' : 'Em breve'}
-                  </span>
+              <section key={collection.id} aria-label={collection.name}>
+                <Card
+                  interactive
+                  className="cursor-pointer space-y-4"
+                  onClick={() => navigate(collectionPath)}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#D4A94F]/20 text-[#F5D37A]">
+                        <CollectionIcon icon={collection.icon} className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h2 className="font-display text-base font-extrabold text-white">
+                          {collection.name}
+                        </h2>
+                        <p className="text-xs text-[#A9B4C7]">{collection.tagline}</p>
+                      </div>
+                    </div>
 
-                  {game.supportsOffline && (
-                    <span className="flex items-center gap-0.5 text-[9px] text-[#A9B4C7]">
-                      <WifiOff className="h-2.5 w-2.5 text-[#F5D37A]" />
-                    </span>
-                  )}
-                </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge variant="gold">{collection.items.length} jogos</Badge>
+                      {availableCount > 0 ? (
+                        <Badge variant="success">
+                          {availableCount} jogável{availableCount > 1 ? 'is' : ''}
+                        </Badge>
+                      ) : (
+                        <Badge variant="neutral">Em breve</Badge>
+                      )}
+                      <ArrowRight className="h-4 w-4 text-[#F5D37A]" />
+                    </div>
+                  </div>
 
-                {/* Arte Marcante do Jogo */}
-                <div className="my-1.5">
-                  <GameArtThumb
-                    slug={game.slug}
-                    size="md"
-                    className="transition-transform duration-200 group-hover:scale-105"
-                  />
-                </div>
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+                    {collection.items.slice(0, 2).map((item) => (
+                      <GameTile
+                        key={item.id}
+                        item={item}
+                        onClick={() => handleItemClick(item)}
+                      />
+                    ))}
+                  </div>
 
-                {/* Título e Categoria */}
-                <div className="w-full mt-2">
-                  <h3 className="font-display text-sm font-bold text-white group-hover:text-[#F5D37A] truncate">
-                    {game.name}
-                  </h3>
-                  <p className="text-[10px] text-[#A9B4C7] truncate">{game.category}</p>
-                </div>
-
-                {/* Ação rápida / pill */}
-                <div className="mt-2.5 w-full">
-                  <span className="block w-full rounded-xl bg-[#0A183D]/80 py-1 text-[11px] font-semibold text-[#F5D37A] border border-[#D4A94F]/25 group-hover:bg-[#D4A94F] group-hover:text-[#0A183D] transition-colors">
-                    {isAvailable ? 'Opções' : 'Ver'}
-                  </span>
-                </div>
-              </button>
+                  <div className="flex justify-center border-t border-[#A9B4C7]/15 pt-3">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      rightIcon={<ChevronRight className="h-3.5 w-3.5" />}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(collectionPath);
+                      }}
+                    >
+                      Ver todos os jogos ({collection.items.length})
+                    </Button>
+                  </div>
+                </Card>
+              </section>
             );
           })}
         </div>
       )}
+
+      <p className="text-center text-[11px] text-[#A9B4C7]/70">
+        Novas coleções e jogos entram no catálogo conforme as etapas do clube avançam.
+      </p>
 
       {/* Modal de Ação Rápida ao clicar no Card */}
       <GameActionModal

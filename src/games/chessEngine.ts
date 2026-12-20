@@ -1,3 +1,5 @@
+import { pickRandom, type AiDifficulty } from './difficulty.ts';
+
 export type ChessColor = 'w' | 'b';
 export type PieceType = 'P' | 'N' | 'B' | 'R' | 'Q' | 'K';
 
@@ -406,10 +408,21 @@ function evaluateBoard(board: (ChessPiece | null)[][]): number {
   return score;
 }
 
-export function pickAiChessMove(state: ChessState): ChessMove | null {
+export function pickAiChessMove(
+  state: ChessState,
+  difficulty: AiDifficulty = 'medio'
+): ChessMove | null {
   const legal = getLegalChessMoves(state, 'b');
   if (legal.length === 0) return null;
 
+  if (difficulty === 'facil') {
+    // Erra com frequência, mas ainda gosta de uma captura óbvia.
+    const captures = legal.filter((move) => state.board[move.to.row][move.to.col] !== null);
+    const pool = captures.length > 0 && Math.random() < 0.4 ? captures : legal;
+    return pickRandom(pool);
+  }
+
+  const isAdvanced = difficulty === 'avancado';
   let bestMove = legal[0];
   let bestScore = -Infinity;
 
@@ -421,8 +434,9 @@ export function pickAiChessMove(state: ChessState): ChessMove | null {
     const whiteReplies = getLegalChessMoves(afterAi, 'w');
     let worstForAi = evaluateBoard(afterAi.board);
     if (whiteReplies.length > 0) {
+      const replies = isAdvanced ? whiteReplies : whiteReplies.slice(0, 24);
       let minReplyScore = Infinity;
-      for (const reply of whiteReplies.slice(0, 24)) {
+      for (const reply of replies) {
         const afterWhite = applyMoveRaw(afterAi, reply);
         const s = evaluateBoard(afterWhite.board);
         if (s < minReplyScore) minReplyScore = s;
@@ -430,7 +444,8 @@ export function pickAiChessMove(state: ChessState): ChessMove | null {
       worstForAi = minReplyScore;
     }
 
-    const jitter = Math.random() * 4;
+    // O nível médio às vezes se distrai; o avançado joga sempre o melhor avaliado.
+    const jitter = isAdvanced ? 0 : Math.random() * 4;
     if (worstForAi + jitter > bestScore) {
       bestScore = worstForAi + jitter;
       bestMove = move;

@@ -1,3 +1,4 @@
+import { pickRandom, type AiDifficulty } from './difficulty.ts';
 import { evaluateTicTacToe, type TicTacToeMark } from './ticTacToeEngine.ts';
 
 export interface UltimateTicTacToeState {
@@ -112,11 +113,18 @@ export function getLegalUltimateMoves(
   return moves;
 }
 
+const PREFERRED_CELLS = [4, 0, 2, 6, 8, 1, 3, 5, 7];
+
 export function pickUltimateAiMove(
-  state: UltimateTicTacToeState
+  state: UltimateTicTacToeState,
+  difficulty: AiDifficulty = 'medio'
 ): { boardIdx: number; cellIdx: number } | null {
   const legal = getLegalUltimateMoves(state);
   if (legal.length === 0) return null;
+
+  if (difficulty === 'facil') {
+    return pickRandom(legal);
+  }
 
   const aiMark = state.turn;
   const humanMark = aiMark === 'X' ? 'O' : 'X';
@@ -140,12 +148,46 @@ export function pickUltimateAiMove(
     }
   }
 
-  // 3. Prefer center or corners of mini boards
-  const preferredCells = [4, 0, 2, 6, 8, 1, 3, 5, 7];
-  for (const cell of preferredCells) {
-    const found = legal.find((m) => m.cellIdx === cell);
-    if (found) return found;
+  if (difficulty === 'medio') {
+    // 3. Prefer center or corners of mini boards
+    for (const cell of PREFERRED_CELLS) {
+      const found = legal.find((m) => m.cellIdx === cell);
+      if (found) return found;
+    }
+    return legal[0];
   }
 
-  return legal[0];
+  // Avançado: avalia todos os lances e escolhe o de maior pontuação posicional.
+  let bestMove = legal[0];
+  let bestScore = -Infinity;
+
+  for (const move of legal) {
+    const next = applyUltimateMove(state, move.boardIdx, move.cellIdx);
+    let score = 0;
+
+    if (next.winner === aiMark) score += 1000;
+    if (next.macroBoard[move.boardIdx] === aiMark) score += 120;
+
+    // Se o próximo quadrante obrigatório for ruim para o humano, é ótimo para a IA.
+    if (next.activeBoard !== null && next.winner === null) {
+      const opponentMoves = getLegalUltimateMoves(next);
+      const opponentCanWinBoard = opponentMoves.some((opponentMove) => {
+        const testBoard = [...next.boards[opponentMove.boardIdx]];
+        testBoard[opponentMove.cellIdx] = humanMark;
+        return evaluateTicTacToe(testBoard).winner === humanMark;
+      });
+      if (opponentCanWinBoard) score -= 60;
+      if (opponentMoves.length === 0) score += 30;
+    }
+
+    score += (PREFERRED_CELLS.length - PREFERRED_CELLS.indexOf(move.cellIdx)) * 0.5;
+    score += Math.random() * 2;
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestMove = move;
+    }
+  }
+
+  return bestMove;
 }

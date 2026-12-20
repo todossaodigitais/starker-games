@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { SuperAdminPage } from '@/admin/SuperAdminPage';
 import { CommunityFriendsPage } from '@/community/CommunityFriendsPage';
 import { RoomsLobbyPage } from '@/online/RoomsLobbyPage';
+import { GameCollectionPage } from '@/pages/GameCollectionPage';
 import { GamePlayPage } from '@/pages/GamePlayPage';
 import { GamesCatalogPage } from '@/pages/GamesCatalogPage';
 import { HomePage } from '@/pages/HomePage';
@@ -20,6 +21,7 @@ export function AppRoutes() {
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/jogos" element={<GamesCatalogPage />} />
+      <Route path="/jogos/:collectionId" element={<GameCollectionPage />} />
       <Route path="/jogar/:slug" element={<GamePlayPage />} />
       <Route path="/salas" element={<RoomsLobbyPage />} />
       <Route path="/amigos" element={<CommunityFriendsPage />} />

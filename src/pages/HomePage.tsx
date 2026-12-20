@@ -1,15 +1,12 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
-  Coins,
+  Clock,
   Gamepad2,
   Play,
-  ShoppingBag,
   Sparkles,
-  Trophy,
   Users,
-  WifiOff,
 } from 'lucide-react';
 import { StarkerLogo } from '@/components/brand/StarkerLogo';
 import { GameActionModal } from '@/components/games/GameActionModal';
@@ -18,23 +15,48 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Modal } from '@/components/ui/Modal';
+import { EmptyState } from '@/components/ui/States';
 import {
   GAMES_CATALOG,
   HERO_SLIDES,
   ONLINE_FRIENDS,
   type GameCatalogItem,
 } from '@/services/demoData';
-import { useApp } from '@/services/appContext';
+import { getAllSavedMatches } from '@/offline/offlineStorage';
+
+const MODE_LABELS: Record<string, string> = {
+  ai: 'Contra IA',
+  local: '2 Jogadores Local',
+  online: 'Sala Online',
+};
+
+function formatElapsed(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = Math.floor(totalSeconds % 60);
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
+}
+
+function formatSavedAt(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return `${date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${date.toLocaleTimeString(
+    'pt-BR',
+    { hour: '2-digit', minute: '2-digit' }
+  )}`;
+}
 
 export function HomePage() {
-  const { virtualCoins, notify } = useApp();
   const navigate = useNavigate();
   const [slideIndex, setSlideIndex] = useState(0);
   const [selectedGame, setSelectedGame] = useState<GameCatalogItem | null>(null);
+  const [continueOpen, setContinueOpen] = useState(false);
+  const [popularOpen, setPopularOpen] = useState(false);
 
   const activeSlide = HERO_SLIDES[slideIndex];
   const popularGames = GAMES_CATALOG.filter((g) => g.featured);
-  const lastPlayedGame = GAMES_CATALOG.find((g) => g.slug === 'domino') || GAMES_CATALOG[0];
+  const savedMatches = getAllSavedMatches();
+  const onlineFriends = ONLINE_FRIENDS.filter((f) => f.online);
 
   return (
     <div className="space-y-5">
@@ -86,108 +108,268 @@ export function HomePage() {
         </Card>
       </section>
 
-      {/* Grid de 2 Cards Principais: Continue Jogando + Explore Torneios */}
-      <div className="grid gap-4 sm:grid-cols-2">
+      {/* 2. Continue Jogando */}
+      <section aria-label="Continue Jogando">
         {/* Card: Continue Jogando */}
-        <Card interactive className="flex flex-col justify-between" onClick={() => setSelectedGame(lastPlayedGame)}>
+        <Card
+          interactive
+          className="flex flex-col justify-between"
+          onClick={() => setContinueOpen(true)}
+        >
           <div>
             <div className="flex items-center justify-between">
               <Badge variant="gold" icon={<Play className="h-3 w-3" />}>
                 CONTINUE JOGANDO
               </Badge>
-              <Badge variant="navy" icon={<WifiOff className="h-3 w-3" />}>
-                Offline
+              <Badge variant={savedMatches.length > 0 ? 'success' : 'neutral'}>
+                {savedMatches.length > 0
+                  ? `${savedMatches.length} em andamento`
+                  : 'Nenhuma partida'}
               </Badge>
             </div>
 
-            <div className="mt-3.5 flex items-center gap-3.5">
-              <GameArtThumb slug={lastPlayedGame.slug} size="sm" />
-              <div>
-                <h3 className="font-display text-base font-bold text-white">
-                  {lastPlayedGame.name}
-                </h3>
-                <p className="text-xs text-[#F5D37A]">Última partida salva contra IA</p>
-                <p className="text-[11px] text-[#A9B4C7]">Toque para continuar ou abrir opções</p>
-              </div>
+            <div className="mt-3.5 space-y-2">
+              {savedMatches.length > 0 ? (
+                savedMatches.slice(0, 2).map((match) => {
+                  const game = GAMES_CATALOG.find((g) => g.slug === match.gameSlug);
+                  return (
+                    <div
+                      key={match.gameSlug}
+                      className="flex items-center gap-2.5 rounded-xl border border-[#A9B4C7]/15 bg-[#0A183D]/70 p-2"
+                    >
+                      <GameArtThumb slug={match.gameSlug} size="sm" />
+                      <div className="min-w-0">
+                        <p className="truncate font-display text-xs font-bold text-white">
+                          {game?.name ?? match.gameSlug}
+                        </p>
+                        <p className="text-[10px] text-[#A9B4C7]">
+                          {MODE_LABELS[match.mode] ?? match.mode} • {formatElapsed(match.elapsedSeconds)}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <p className="text-xs leading-relaxed text-[#A9B4C7]">
+                  Nenhuma partida salva ainda. Ao salvar uma partida, ela aparece aqui para você
+                  continuar de onde parou.
+                </p>
+              )}
+              {savedMatches.length > 2 ? (
+                <p className="text-[11px] font-semibold text-[#F5D37A]">
+                  +{savedMatches.length - 2} outras partidas salvas
+                </p>
+              ) : null}
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-[#A9B4C7]/15 flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#A9B4C7]">Partida Rápida</span>
+          <div className="mt-4 flex items-center justify-between border-t border-[#A9B4C7]/15 pt-3">
+            <span className="text-xs font-semibold text-[#A9B4C7]">Retome de onde parou</span>
             <Button
               variant="premium"
               size="sm"
-              leftIcon={<Play className="h-3.5 w-3.5" />}
+              rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
               onClick={(e) => {
                 e.stopPropagation();
-                navigate(`/jogar/${lastPlayedGame.slug}`);
+                setContinueOpen(true);
               }}
             >
-              Jogar Agora
+              Ver Partidas
             </Button>
           </div>
         </Card>
+      </section>
 
-        {/* Card: Explore Torneios (Starker Arena) */}
-        <Card interactive className="flex flex-col justify-between" onClick={() => navigate('/torneios')}>
-          <div>
-            <div className="flex items-center justify-between">
-              <Badge variant="gold" icon={<Trophy className="h-3 w-3" />}>
-                STARKER ARENA
-              </Badge>
-              <span className="text-[11px] font-semibold text-[#22C55E]">Inscrições Abertas</span>
+      {/* 3. Jogos Populares — Caixa clicável que abre todos os jogos populares */}
+      <section aria-label="Jogos Populares">
+        <Card interactive onClick={() => setPopularOpen(true)}>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D4A94F]/20 text-[#F5D37A]">
+                <Gamepad2 className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="font-display text-sm font-bold text-white">Jogos Populares</h2>
+                <p className="text-xs text-[#A9B4C7]">
+                  Toque para ver todos os jogos mais jogados do clube
+                </p>
+              </div>
             </div>
-
-            <div className="mt-3.5 space-y-1">
-              <h3 className="font-display text-base font-bold text-white">
-                Copa Clube Starker de Jogos
-              </h3>
-              <p className="text-xs text-[#A9B4C7] leading-relaxed">
-                Dispute chaveamentos demonstrativos de Dominó e Xadrez, suba no ranking do clube e conquiste troféus.
-              </p>
-            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-[#F5D37A]" />
           </div>
 
-          <div className="mt-4 pt-3 border-t border-[#A9B4C7]/15 flex items-center justify-between">
-            <span className="text-xs text-[#F5D37A]">8 a 16 Competidores</span>
+          <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+            {popularGames.map((game) => (
+              <div
+                key={game.id}
+                className="flex shrink-0 items-center gap-2 rounded-xl border border-[#A9B4C7]/15 bg-[#0A183D]/80 p-2 pr-3"
+              >
+                <GameArtThumb slug={game.slug} size="sm" />
+                <div>
+                  <p className="text-xs font-semibold text-white leading-tight">{game.name}</p>
+                  <p className="text-[10px] text-[#A9B4C7]">{game.category}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </section>
+
+      {/* 4. Amigos Online */}
+      <section aria-label="Amigos Online">
+        <Card
+          interactive
+          className="flex flex-col justify-between"
+          onClick={() => navigate('/amigos')}
+        >
+          <div>
+            <div className="flex items-center justify-between">
+              <Badge variant="gold" icon={<Users className="h-3 w-3" />}>
+                AMIGOS ONLINE
+              </Badge>
+              <Badge variant="success">{onlineFriends.length} online</Badge>
+            </div>
+
+            <div className="mt-3.5 flex items-center gap-2">
+              {onlineFriends.map((friend) => (
+                <Avatar
+                  key={friend.id}
+                  name={friend.name}
+                  size="sm"
+                  online={friend.online}
+                  premiumFrame={friend.premiumFrame}
+                />
+              ))}
+              <div className="ml-1 min-w-0">
+                <p className="truncate text-xs font-semibold text-white">
+                  {onlineFriends.map((f) => f.name.split(' ')[0]).join(', ')}
+                </p>
+                <p className="text-[10px] text-[#22C55E]">Disponíveis para jogar agora</p>
+              </div>
+            </div>
+
+            <p className="mt-3 text-xs leading-relaxed text-[#A9B4C7]">
+              Veja quem está online, convide amigos para a mesa e acompanhe suas solicitações.
+            </p>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between border-t border-[#A9B4C7]/15 pt-3">
+            <span className="text-xs font-semibold text-[#A9B4C7]">
+              {ONLINE_FRIENDS.length} amigos no clube
+            </span>
             <Button
               variant="secondary"
               size="sm"
               rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
               onClick={(e) => {
                 e.stopPropagation();
-                navigate('/torneios');
+                navigate('/amigos');
               }}
             >
-              Ver Torneios
+              Ver Amigos
             </Button>
           </div>
         </Card>
-      </div>
+      </section>
 
-      {/* 3. Jogos Populares — Cards Menores e Quadrados com Arte Marcante */}
-      <section aria-label="Jogos Populares">
-        <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Gamepad2 className="h-4 w-4 text-[#F5D37A]" />
-            <h2 className="font-display text-base font-extrabold text-white">Jogos Populares</h2>
+      {/* Modal: Continue Jogando (todas as partidas em andamento) */}
+      <Modal
+        open={continueOpen}
+        onClose={() => setContinueOpen(false)}
+        title="Continue Jogando"
+        subtitle="Todas as suas partidas salvas neste aparelho"
+        footer={
+          <Button variant="ghost" onClick={() => setContinueOpen(false)}>
+            Fechar
+          </Button>
+        }
+      >
+        {savedMatches.length === 0 ? (
+          <EmptyState
+            title="Nenhuma partida em andamento"
+            description="Inicie um jogo contra a IA ou com 2 jogadores locais e salve a partida para continuar depois, mesmo sem internet."
+            actionLabel="Explorar Jogos"
+            onAction={() => {
+              setContinueOpen(false);
+              navigate('/jogos');
+            }}
+            icon={<Gamepad2 className="h-6 w-6" />}
+          />
+        ) : (
+          <div className="space-y-2.5">
+            {savedMatches.map((match) => {
+              const game = GAMES_CATALOG.find((g) => g.slug === match.gameSlug);
+              return (
+                <div
+                  key={match.gameSlug}
+                  className="flex flex-wrap items-center gap-3 rounded-xl border border-[#A9B4C7]/15 bg-[#0A183D]/70 p-3"
+                >
+                  <GameArtThumb slug={match.gameSlug} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-sm font-bold text-white">
+                      {game?.name ?? match.gameSlug}
+                    </p>
+                    <p className="flex items-center gap-1 text-[11px] text-[#A9B4C7]">
+                      <Clock className="h-3 w-3" />
+                      {MODE_LABELS[match.mode] ?? match.mode} • {formatElapsed(match.elapsedSeconds)}{' '}
+                      jogados
+                    </p>
+                    <p className="text-[10px] text-[#A9B4C7]/70">
+                      Salvo em {formatSavedAt(match.savedAt)}
+                    </p>
+                  </div>
+                  <Button
+                    variant="premium"
+                    size="sm"
+                    leftIcon={<Play className="h-3.5 w-3.5" />}
+                    onClick={() => {
+                      setContinueOpen(false);
+                      navigate(`/jogar/${match.gameSlug}`);
+                    }}
+                  >
+                    Continuar
+                  </Button>
+                </div>
+              );
+            })}
           </div>
-          <Link
-            to="/jogos"
-            className="flex items-center gap-1 text-xs font-semibold text-[#F5D37A] hover:underline"
-          >
-            Ver todos ({GAMES_CATALOG.length})
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
+        )}
+      </Modal>
 
-        {/* Grid de Cards Quadrados Compactos */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-          {popularGames.slice(0, 5).map((game) => (
+      {/* Modal: Jogos Populares (todos os jogos mais jogados) */}
+      <Modal
+        open={popularOpen}
+        onClose={() => setPopularOpen(false)}
+        title="Jogos Populares"
+        subtitle="Os jogos mais jogados do clube STARKER"
+        maxWidth="lg"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setPopularOpen(false)}>
+              Fechar
+            </Button>
+            <Button
+              variant="secondary"
+              rightIcon={<ArrowRight className="h-4 w-4" />}
+              onClick={() => {
+                setPopularOpen(false);
+                navigate('/jogos');
+              }}
+            >
+              Catálogo Completo
+            </Button>
+          </>
+        }
+      >
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {popularGames.map((game) => (
             <button
               key={game.id}
               type="button"
-              onClick={() => setSelectedGame(game)}
+              onClick={() => {
+                setPopularOpen(false);
+                setSelectedGame(game);
+              }}
               className="group flex flex-col items-center justify-center rounded-2xl border border-[#A9B4C7]/20 bg-[#0F2A5A]/60 p-3 text-center transition-all hover:-translate-y-1 hover:border-[#D4A94F]/60 hover:bg-[#0F2A5A]/90 hover:shadow-lg focus:outline-none"
             >
               <GameArtThumb
@@ -205,78 +387,7 @@ export function HomePage() {
             </button>
           ))}
         </div>
-      </section>
-
-      {/* 4. Amigos Online — Card Horizontal Limpo */}
-      <section aria-label="Amigos Online">
-        <Card padding="sm" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-[#F5D37A]" />
-              <h2 className="font-display text-sm font-bold text-white">Amigos Online</h2>
-            </div>
-            <Link
-              to="/amigos"
-              className="text-xs font-semibold text-[#F5D37A] hover:underline"
-            >
-              Ver Comunidade
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-3 overflow-x-auto pb-1 scrollbar-none">
-            {ONLINE_FRIENDS.map((friend) => (
-              <div
-                key={friend.id}
-                className="flex shrink-0 items-center gap-2 rounded-xl border border-[#A9B4C7]/15 bg-[#0A183D]/80 p-2 pr-3"
-              >
-                <Avatar name={friend.name} size="sm" online={friend.online} premiumFrame={friend.premiumFrame} />
-                <div>
-                  <p className="text-xs font-semibold text-white leading-tight">{friend.name}</p>
-                  <p className="text-[10px] text-[#22C55E]">Online</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => notify(`Convite enviado`, `Você convidou ${friend.name} para uma partida.`, 'success')}
-                  className="ml-1 rounded-lg bg-[#D4A94F]/15 px-2 py-1 text-[10px] font-bold text-[#F5D37A] transition hover:bg-[#D4A94F] hover:text-[#0A183D]"
-                >
-                  Convidar
-                </button>
-              </div>
-            ))}
-          </div>
-        </Card>
-      </section>
-
-      {/* 5. Loja do App (Loja de Jogos / Clube) */}
-      <section aria-label="Loja do Clube">
-        <Card interactive onClick={() => navigate('/loja')} className="flex flex-col justify-between">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D4A94F]/20 text-[#F5D37A]">
-                <ShoppingBag className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="font-display text-sm font-bold text-white">Loja do App & Cosméticos</h2>
-                <p className="text-xs text-[#A9B4C7]">
-                  Personalize tabuleiros, molduras e peças com suas moedas virtuais.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5 rounded-xl border border-[#D4A94F]/30 bg-[#0A183D] px-3 py-1.5">
-                <Coins className="h-4 w-4 text-[#D4A94F]" />
-                <span className="font-display text-xs font-extrabold text-[#F5D37A]">
-                  {virtualCoins} moedas
-                </span>
-              </div>
-              <Button variant="premium" size="sm">
-                Acessar Loja
-              </Button>
-            </div>
-          </div>
-        </Card>
-      </section>
+      </Modal>
 
       {/* Modal de Ação Rápida ao clicar em qualquer jogo */}
       <GameActionModal

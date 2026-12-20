@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RotateCcw, SkipForward } from 'lucide-react';
+import { SkipForward } from 'lucide-react';
 import { StarkerLogo } from '@/components/brand/StarkerLogo';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
@@ -16,7 +16,6 @@ export interface DominoBoardProps {
   onPlayTile: (tileId: string, side: DominoSide) => void;
   onDraw: () => void;
   onPass: () => void;
-  onReset: (targetScore?: number) => void;
 }
 
 const PIP_POSITIONS: Record<number, Array<[number, number]>> = {
@@ -83,13 +82,14 @@ export function DominoBoard({
   onPlayTile,
   onDraw,
   onPass,
-  onReset,
 }: DominoBoardProps) {
   const { user } = useApp();
   const [selectedTileId, setSelectedTileId] = useState<string | null>(null);
 
-  const isPlayerTurn = state.turn === 'player' && state.winner === null;
-  const hasAnyPlayable = state.playerHand.some((t) => getPlayableSides(state, t).length > 0);
+  const humanSeat = state.seats[0];
+  const opponents = state.seats.slice(1);
+  const isPlayerTurn = state.turn === 0 && state.winner === null;
+  const hasAnyPlayable = humanSeat.hand.some((t) => getPlayableSides(state, t).length > 0);
   const canDraw = isPlayerTurn && !hasAnyPlayable && state.boneyard.length > 0;
   const canPass = isPlayerTurn && !hasAnyPlayable && state.boneyard.length === 0;
 
@@ -126,90 +126,49 @@ export function DominoBoard({
         <StarkerLogo variant="emblem" size="lg" showSlogan />
       </div>
 
-      {/* 1. TOPO DA MESA: Oponente Norte (IA Starker) + Painel de Meta/Pontos */}
-      <div className="relative z-10 flex items-center justify-between gap-3 border-b border-white/10 pb-2">
-        {/* Plaqueta de Metas à esquerda */}
-        <div className="flex items-center gap-1.5 rounded-xl border border-[#D4A94F]/30 bg-[#061810]/80 px-2.5 py-1 text-xs backdrop-blur-sm">
-          <span className="text-[11px] font-bold text-[#F5D37A]">Meta:</span>
-          <button
-            type="button"
-            onClick={() => onReset(50)}
-            className={`rounded-lg px-2 py-0.5 text-[10px] font-bold transition ${
-              state.targetScore === 50
-                ? 'bg-[#D4A94F] text-[#0A183D]'
-                : 'text-[#A9B4C7] hover:text-white'
-            }`}
-          >
-            50
-          </button>
-          <button
-            type="button"
-            onClick={() => onReset(100)}
-            className={`rounded-lg px-2 py-0.5 text-[10px] font-bold transition ${
-              state.targetScore === 100
-                ? 'bg-[#D4A94F] text-[#0A183D]'
-                : 'text-[#A9B4C7] hover:text-white'
-            }`}
-          >
-            100
-          </button>
-        </div>
-
-        {/* Oponente Norte: IA Starker */}
-        <div className="flex flex-col items-center">
-          <div className="flex items-center gap-2">
-            <Avatar name="IA Starker" size="sm" online={state.turn === 'ai'} />
-            <div className="text-left">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-white">IA Starker</span>
-                <Badge variant={state.turn === 'ai' ? 'gold' : 'navy'}>
-                  {state.turn === 'ai' ? 'Pensando...' : 'Aguardando'}
-                </Badge>
-              </div>
-              <p className="text-[10px] text-[#F5D37A]">
-                Pontos: {state.aiPoints} / {state.targetScore}
-              </p>
-            </div>
-          </div>
-
-          {/* Pedras da IA viradas de costas */}
-          <div className="mt-1.5 flex items-center gap-0.5">
-            {Array.from({ length: Math.min(state.aiHand.length, 10) }).map((_, idx) => (
+      {/* 1. TOPO DA MESA: Oponentes (IA) */}
+      <div className="relative z-10 space-y-1.5 border-b border-white/10 pb-2">
+        {/* Oponentes (IA) — um para 2 jogadores, até três para 4 jogadores */}
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
+          {opponents.map((seat, index) => {
+            const seatIndex = index + 1;
+            const isTurn = state.turn === seatIndex && state.winner === null;
+            return (
               <div
-                key={idx}
-                className="h-7 w-4.5 rounded-sm border border-[#D4A94F]/40 bg-gradient-to-b from-[#0F2A5A] to-[#081331] shadow-sm flex items-center justify-center"
+                key={seat.id}
+                className={`flex items-center gap-1.5 rounded-xl border px-2 py-1 transition ${
+                  isTurn
+                    ? 'border-[#D4A94F] bg-[#0B2C1D] shadow-[0_0_12px_rgba(212,169,79,0.25)]'
+                    : 'border-white/15 bg-[#061810]/80'
+                }`}
               >
-                <div className="h-4 w-2 rounded-xs border border-[#D4A94F]/30 bg-[#D4A94F]/10" />
+                <Avatar name={seat.name} size="sm" online={isTurn} />
+                <div className="text-left">
+                  <p className="text-[10px] font-bold leading-tight text-white">{seat.name}</p>
+                  <p className="text-[9px] leading-tight text-[#F5D37A]">
+                    {seat.points} pts
+                  </p>
+                </div>
+                <div className="flex items-center gap-0.5">
+                  {Array.from({ length: Math.min(seat.hand.length, 4) }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="h-5 w-3 rounded-[2px] border border-[#D4A94F]/40 bg-gradient-to-b from-[#0F2A5A] to-[#081331]"
+                    />
+                  ))}
+                  <span className="ml-0.5 text-[9px] font-semibold text-[#A9B4C7]">
+                    ({seat.hand.length})
+                  </span>
+                </div>
+                {isTurn ? <Badge variant="gold">Vez</Badge> : null}
               </div>
-            ))}
-            <span className="ml-1 text-[10px] font-semibold text-[#A9B4C7]">
-              ({state.aiHand.length})
-            </span>
-          </div>
+            );
+          })}
         </div>
-
-        {/* Reiniciar Rodada */}
-        <button
-          type="button"
-          onClick={() => onReset(state.targetScore)}
-          title="Reiniciar rodada"
-          className="flex items-center gap-1 rounded-xl border border-white/15 bg-[#061810]/80 px-2.5 py-1 text-xs text-[#A9B4C7] transition hover:border-[#D4A94F] hover:text-white"
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Nova rodada</span>
-        </button>
       </div>
 
-      {/* 2. ÁREA CENTRAL: A Mesa e a Corrente de Dominó com Vagas Laterais */}
+      {/* 2. ÁREA CENTRAL: A Mesa e a Corrente de Dominó */}
       <div className="relative z-10 my-auto flex flex-1 items-center justify-between gap-2 py-3 overflow-hidden">
-        {/* Vaga Oeste (Jogador 2 / Parceiro) */}
-        <div className="hidden sm:flex flex-col items-center gap-1 text-center w-20 shrink-0 opacity-70">
-          <div className="h-9 w-9 rounded-full border-2 border-dashed border-[#D4A94F]/40 bg-[#061810]/60 flex items-center justify-center text-xs text-[#F5D37A]">
-            J2
-          </div>
-          <span className="text-[10px] font-medium text-[#A9B4C7]">Mesa 4P</span>
-        </div>
-
         {/* O CENTRO DA MESA: Trilha das Pedras Jogadas */}
         <div className="flex flex-1 flex-col items-center justify-center px-1">
           {/* Status das Pontas da Trilha */}
@@ -267,7 +226,7 @@ export function DominoBoard({
           )}
         </div>
 
-        {/* Leste: O Monte de Compra Visual */}
+        {/* O Monte de Compra Visual */}
         <div className="flex flex-col items-center gap-1.5 shrink-0">
           <button
             type="button"
@@ -308,7 +267,7 @@ export function DominoBoard({
                 </Badge>
               </div>
               <p className="text-[10px] text-[#F5D37A]">
-                Pontos: {state.playerPoints} / {state.targetScore}
+                Pontos: {humanSeat.points} / {state.targetScore}
               </p>
             </div>
           </div>
@@ -328,16 +287,13 @@ export function DominoBoard({
 
         {/* Trilha de Pedras da sua mão com subida ao escolher */}
         <div className="flex items-end justify-center gap-1.5 sm:gap-2.5 overflow-x-auto pb-1 pt-4 scrollbar-none">
-          {state.playerHand.map((tile: DominoTile) => {
+          {humanSeat.hand.map((tile: DominoTile) => {
             const sides = isPlayerTurn ? getPlayableSides(state, tile) : [];
             const playable = sides.length > 0;
             const isSelected = selectedTileId === tile.id;
 
             return (
-              <div
-                key={tile.id}
-                className="relative flex flex-col items-center"
-              >
+              <div key={tile.id} className="relative flex flex-col items-center">
                 {/* Botões flutuantes para escolher a ponta quando cabe nos dois lados */}
                 {isSelected && sides.length > 1 && (
                   <div className="absolute -top-9 z-30 flex items-center gap-1 rounded-xl bg-[#081331] p-1 shadow-2xl border border-[#D4A94F] animate-fade-in">

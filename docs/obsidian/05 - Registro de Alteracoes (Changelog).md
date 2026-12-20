@@ -1,7 +1,7 @@
 ---
 title: Registro de Alterações (Changelog)
 tags: [starker-games, changelog, historico, handoff]
-updated: 2026-12-17
+updated: 2026-12-20
 ---
 
 # Registro de Alterações — STARKER GAMES
@@ -9,6 +9,250 @@ updated: 2026-12-17
 Voltar ao [[00 - Painel STARKER GAMES]] | Ver [[04 - Plano de Etapas e Checklist]].
 
 > **Instrução para todas as IAs:** Toda alteração concluída deve ganhar uma nova entrada com data, resumo, arquivos tocados, testes executados e próximo passo.
+
+---
+
+## [2026-12-20] Sessão 11 — Regras Antes da Partida, Níveis de IA e Tabuleiros Maiores
+
+### O que foi feito
+- **Regras definidas antes da partida:** o modal do jogo agora concentra todas as configurações:
+  - **Nível da IA:** Fácil, Médio ou Avançado (quando o modo é Contra IA).
+  - **Pontos e Quadrados:** tamanho da grade (3×3 a 6×6).
+  - **Xadrez:** relógio Rápido 5+0 ou Clássico 10+0.
+  - **Dominó:** meta de 50 ou 100 pontos.
+  - **Jogo da Velha:** variante Clássico 3×3 ou Super Velha 9×9.
+  - Tudo é enviado à partida pela URL (`nivel`, `grade`, `relogio`, `meta`, `variante`) e inicializa o jogo.
+- **Controles de regra removidos de dentro da partida:** os tabuleiros não permitem mais trocar modo, grade, relógio, variante ou meta depois de iniciados (o antigo comportamento reiniciava a partida). A tela de jogo só tem a partida e o HUD de saída/opções.
+- **Níveis de IA implementados nos motores:**
+  - Jogo da Velha: Fácil aleatório, Médio heurístico (vencer/bloquear) e Avançado com minimax perfeito.
+  - Super Velha: Fácil aleatório, Médio heurístico e Avançado com avaliação posicional de todos os lances.
+  - Pontos e Quadrados: Fácil aleatório, Médio seguro contra caixas de 3 lados e Avançado que evita entregar caixas no próximo turno.
+  - Xadrez: Fácil aleatório com capturas ocasionais, Médio com análise de 1 lance e Avançado sem erros aleatórios e analisando todas as respostas.
+  - Dominó: Fácil aleatório, Médio heurístico atual e Avançado que avalia futuras pontas jogáveis.
+- **Tabuleiros maiores e responsivos:** Xadrez, Jogo da Velha, Super Velha e Pontos e Quadrados agora escalam com `min(92vw, altura disponível)` e fontes fluidas, ocupando a tela cheia sem cortes nem rolagem.
+- **`src/games/difficulty.ts`:** novo módulo com `AiDifficulty`, rótulos e utilitários de sorteio.
+
+### Arquivos alterados
+- `src/games/difficulty.ts` (novo)
+- `src/games/ticTacToeEngine.ts`
+- `src/games/ultimateTicTacToeEngine.ts`
+- `src/games/dotsAndBoxesEngine.ts`
+- `src/games/chessEngine.ts`
+- `src/games/dominoEngine.ts`
+- `src/components/games/GameActionModal.tsx`
+- `src/components/games/ChessBoard.tsx`
+- `src/components/games/TicTacToeBoard.tsx`
+- `src/components/games/DotsAndBoxesBoard.tsx`
+- `src/components/games/DominoBoard.tsx`
+- `src/pages/GamePlayPage.tsx`
+- `src/services/demoData.ts`
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/04 - Plano de Etapas e Checklist.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm run typecheck` — 0 erros de TypeScript.
+- `npm test` — 25 testes passando, 0 falhas.
+- `npm run build` — build de produção concluído com sucesso.
+- `npm run sync:obsidian` — notas sincronizadas com o Vault.
+- Envio para o GitHub autorizado explicitamente pelo usuário nesta sessão.
+
+### Próximo passo recomendado
+- Testar as partidas em 375px / 768px / 1440px e ajustar dificuldades conforme feedback.
+
+---
+
+## [2026-12-20] Sessão 10 — Escolha de Jogadores e Dominó para 2 a 4 Jogadores
+
+### O que foi feito
+- **Modal de jogo configurável (`GameActionModal`):**
+  - Etapa de configuração antes de iniciar: escolha do **modo** (Contra IA, Local ou Sala Online, conforme o jogo suporta) e da **quantidade de jogadores**.
+  - As opções são data-driven por `playerOptions` no catálogo: Dominó oferece **2, 3 ou 4 jogadores** contra IA (e 2 a 4 vagas em sala online); Xadrez, Jogo da Velha e Pontos e Quadrados oferecem 2.
+  - A configuração vai para a partida via `?modo=ai|local&jogadores=N`; jogos futuros podem declarar 5, 6 ou mais jogadores apenas nos dados.
+  - Aviso explícito de que a partida abre em **tela cheia**.
+- **Motor de Dominó generalizado (`dominoEngine`):**
+  - Estado agora usa `seats` (assentos), cada um com mão, pontos e indicador humano/IA; turno por índice de assento.
+  - Suporte real a **2, 3 ou 4 jogadores**: distribuição de 7 pedras por jogador, turnos sequenciais das IAs, regra de jogo fechado conforme o número de assentos e pontuação individual ao final da rodada.
+  - Funções auxiliares `clampDominoPlayers`, `DOMINO_MIN_PLAYERS` / `DOMINO_MAX_PLAYERS` e `chooseAiDominoAction(state, seatIndex)`.
+- **Mesa de Dominó (`DominoBoard`):**
+  - Exibe todos os oponentes (1 a 3) com avatar, pontos, pedras restantes e indicador de "Vez"; a mão e o placar do jogador humano continuam na base.
+- **`GamePlayPage`:** lê `modo` e `jogadores` da URL, aplica aos jogos disponíveis, faz o ciclo das IAs no Dominó, salva/retoma partidas com o novo formato e mostra placar por assento.
+- **Testes:** `tests/games/domino.test.ts` atualizado para a API de assentos + novo teste de distribuição com 4 jogadores (**25 testes passando**).
+
+### Arquivos alterados
+- `src/games/dominoEngine.ts`
+- `src/components/games/DominoBoard.tsx`
+- `src/components/games/GameActionModal.tsx`
+- `src/pages/GamePlayPage.tsx`
+- `src/services/demoData.ts`
+- `tests/games/domino.test.ts`
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/04 - Plano de Etapas e Checklist.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm run typecheck` — 0 erros de TypeScript.
+- `npm test` — 25 testes passando, 0 falhas.
+- `npm run build` — build de produção concluído com sucesso.
+- `npm run sync:obsidian` — notas sincronizadas com o Vault.
+
+### Próximo passo recomendado
+- Testar a mesa de Dominó com 3 e 4 jogadores em 375px / 768px / 1440px e, quando outros jogos multiplayer forem implementados, declarar suas contagens em `playerOptions`.
+
+---
+
+## [2026-12-20] Sessão 9 — Tela Dedicada por Coleção e Navegação de Voltar
+
+### O que foi feito
+- **Nova tela de coleção:** rota `/jogos/:collectionId` com a página `src/pages/GameCollectionPage.tsx`, exibindo **todos os jogos daquela coleção** em tela inteira, com cabeçalho, contagem de jogáveis, botão "Voltar para Jogos" e atalho "Ver outras coleções".
+- **Catálogo (`GamesCatalogPage`):** o card da coleção agora **abre a tela da coleção** ao ser clicado (ou pelo botão "Ver todos os jogos"); a prévia continua mostrando apenas 2 jogos. Removida a expansão inline anterior.
+- **Botão voltar sem histórico infinito:**
+  - O botão "Voltar para Jogos" usa `navigate(-1)` quando existe histórico interno e, em acesso direto, `replace` para o catálogo.
+  - Os links da navegação principal (sidebar desktop, bottom nav Android e drawer mobile) passaram a usar `replace`, então alternar entre menus não empilha telas.
+- **Android (Capacitor):** instalado `@capacitor/app` e criado o hook `src/hooks/useNativeBackButton.ts`:
+  - Volta pelas telas do app até a Home.
+  - Na Home, a **primeira** pressão mostra o aviso "Pressione voltar novamente para sair"; a **segunda** fecha o app (`exitApp`).
+  - Nunca retorna à tela de login (o splash de boas-vindas não é uma rota).
+- **Componentes compartilhados:** `src/components/games/CollectionIcon.tsx` (ícones das coleções) e `src/components/games/GameTile.tsx` (card de jogo + estilos de status), reutilizados no catálogo e na tela de coleção.
+
+### Arquivos alterados
+- `src/pages/GameCollectionPage.tsx` (novo)
+- `src/pages/GamesCatalogPage.tsx`
+- `src/components/games/CollectionIcon.tsx` (novo)
+- `src/components/games/GameTile.tsx` (novo)
+- `src/hooks/useNativeBackButton.ts` (novo)
+- `src/routes/AppRoutes.tsx`
+- `src/layouts/AppLayout.tsx`
+- `package.json` / `package-lock.json` (`@capacitor/app`)
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/04 - Plano de Etapas e Checklist.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm run typecheck` — 0 erros de TypeScript.
+- `npm test` — 24 testes passando, 0 falhas.
+- `npm run build` — build de produção concluído com sucesso.
+- `npm run sync:obsidian` — notas sincronizadas com o Vault.
+
+### Próximo passo recomendado
+- Testar o fluxo no Android real quando a plataforma nativa for adicionada (`npx cap add android`): abrir coleção, voltar e confirmar o aviso de saída na Home.
+
+---
+
+## [2026-12-20] Sessão 8 — Prévia de 2 Jogos por Coleção com "Ver Todos"
+
+### O que foi feito
+- **`src/pages/GamesCatalogPage.tsx`:** cada card de coleção agora exibe **apenas 2 jogos lado a lado** por padrão, mantendo a lista de coleções organizada na vertical.
+- Adicionado o botão **"Ver todos os jogos (N)"** no rodapé de cada card com mais de 2 títulos; ao clicar, a coleção expande todos os jogos e o botão vira **"Mostrar menos"** (estado controlado por `expandedCollections`).
+- Coleções com 2 títulos ou menos não exibem o botão.
+
+### Arquivos alterados
+- `src/pages/GamesCatalogPage.tsx`
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/04 - Plano de Etapas e Checklist.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm run typecheck` — 0 erros de TypeScript.
+- `npm test` — 24 testes passando, 0 falhas.
+- `npm run build` — build de produção concluído com sucesso.
+- `npm run sync:obsidian` — notas sincronizadas com o Vault.
+
+### Próximo passo recomendado
+- Testar visualmente a expansão das coleções em mobiles (375px) e desktop (1440px).
+
+---
+
+## [2026-12-20] Sessão 7 — Expansão das Coleções do Menu Jogos
+
+### O que foi feito
+- **5 novas coleções** adicionadas a `GAME_COLLECTIONS` (agora são **10 cards, 38 títulos**):
+  - **Festa & Blefe** (4): Quem Está Mentindo?, Mímica Starker, Impostor e Eu Nunca Starker.
+  - **Palavras** (4): Forca Starker, Stop / Adedonha, Caça-palavras e Palavras Cruzadas.
+  - **Puzzle & Arcade** (6): 2048 Starker, Ligar 4, Quebra-cabeça Deslizante, Snake Starker, Pong Estilizado e Sudoku Starker.
+  - **Imobiliário & Negócios** (3): Banco Imobiliário, Jogo da Vida e Detetive Starker.
+  - **Duelos Solo** (3): Paciência Clássica, Paciência Spider e Desafio Diário (com ranking).
+- **Reorganização sem duplicidade:** Banco Imobiliário saiu de Tabuleiro Clássico, Quem Está Mentindo? saiu de Cartas & Baralho, Sudoku saiu de Lógica & Raciocínio e Forca saiu de Diversos & Arena, cada um agora na coleção mais adequada.
+- **`src/pages/GamesCatalogPage.tsx`:** mapa de ícones ampliado com as novas coleções (festa, palavras, puzzle, imobiliário e solo), todas com status "Em breve" até a implementação dos motores.
+
+### Arquivos alterados
+- `src/services/demoData.ts`
+- `src/pages/GamesCatalogPage.tsx`
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/04 - Plano de Etapas e Checklist.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm run typecheck` — 0 erros de TypeScript.
+- `npm test` — 24 testes passando, 0 falhas.
+- `npm run build` — build de produção concluído com sucesso.
+- `npm run sync:obsidian` — notas sincronizadas com o Vault.
+
+### Próximo passo recomendado
+- Escolher os primeiros motores reais a implementar entre os 34 títulos "Em breve" (sugestões: Ligar 4, 2048, UNO Starker e Quem Está Mentindo?).
+
+---
+
+## [2026-12-20] Sessão 6 — Menu Jogos em Cards de Coleções
+
+### O que foi feito
+- **`src/pages/GamesCatalogPage.tsx` reformulada** para exibir o catálogo em **cards de coleções**, cada um com seus jogos dentro:
+  - **Tabuleiro Clássico** (6): Dominó, Xadrez, Damas, Ludo, Gamão e Banco Imobiliário.
+  - **Cartas & Baralho** (4): UNO Starker, Quem Está Mentindo?, Cartas Starker e Truco do Clube.
+  - **Retrô & Videogames Antigos** (5): Clássicos PS1, PS2, Nintendo 64, Super Nintendo e Mega Drive (todos "Em breve", sem implementação ainda).
+  - **Lógica & Raciocínio** (4): Jogo da Velha, Pontos e Quadrados, Memória Tática e Sudoku Starker.
+  - **Diversos & Arena** (3): Batalha Naval, Quiz Arena e Forca Starker.
+- **Cada jogo dentro do card** mostra status (Jogável / Em breve / Em dev), quantidade de jogadores e modalidades (Solo, Local, Online). Jogos disponíveis abrem o modal de ação (IA, 2 jogadores local ou sala online); jogos futuros exibem aviso "Em breve no clube".
+- **Busca** agora procura por nome do jogo ou da coleção; o filtro Online/Offline é aplicado dentro de cada card.
+- **`src/services/demoData.ts`:** adicionados os tipos `GameCollection` / `GameCollectionItem` e a constante `GAME_COLLECTIONS` com os 5 cards e 22 títulos.
+
+### Arquivos alterados
+- `src/pages/GamesCatalogPage.tsx`
+- `src/services/demoData.ts`
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/04 - Plano de Etapas e Checklist.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm run typecheck` — 0 erros de TypeScript.
+- `npm test` — 24 testes passando, 0 falhas.
+- `npm run build` — build de produção concluído com sucesso.
+- `npm run sync:obsidian` — notas sincronizadas com o Vault.
+
+### Próximo passo recomendado
+- Escolher quais jogos "Em breve" entram primeiro na implementação real (sugestões: UNO Starker, Quem Está Mentindo?, Banco Imobiliário e Sudoku) e criar os motores em `src/games/`.
+
+---
+
+## [2026-12-20] Sessão 5 — Home Enxuta: Continue Jogando, Amigos Online e Jogos Populares
+
+### O que foi feito
+- **`src/pages/HomePage.tsx` reformulada:**
+  - Removido o card **Copa Clube Starker de Jogos** (Dominó & Xadrez) da Home.
+  - Removido também o slide de destaque **Copa Clube Starker de Dominó & Xadrez** do banner no topo (`HERO_SLIDES` em `src/services/demoData.ts`).
+  - Removido o card **Loja do App & Cosméticos** da Home (a loja continua acessível pelo menu e pela rota `/loja`).
+  - **Continue Jogando** agora abre um modal que lista **todas as partidas salvas no aparelho** (jogo, modo, tempo jogado e data do salvamento), com botão **Continuar** que retoma direto em `/jogar/:slug`; com estado vazio orientando a explorar os jogos.
+  - **Amigos Online** virou o segundo card principal da Home, exibindo avatares de quem está online e levando à página de amigos/comunidade ao clicar.
+  - **Jogos Populares** virou uma caixa clicável que abre um modal com todos os jogos populares (e atalho para o catálogo completo).
+  - **Ordem final da Home** definida pelo usuário: **Continue Jogando → Jogos Populares → Amigos Online**, empilhados nessa sequência.
+- **`src/offline/offlineStorage.ts`:** nova função `getAllSavedMatches()`, que lista todas as partidas salvas ordenadas da mais recente para a mais antiga.
+
+### Arquivos alterados
+- `src/pages/HomePage.tsx`
+- `src/services/demoData.ts`
+- `src/offline/offlineStorage.ts`
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/04 - Plano de Etapas e Checklist.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm run typecheck` — 0 erros de TypeScript.
+- `npm test` — 24 testes passando, 0 falhas.
+- `npm run build` — build de produção concluído com sucesso (`1682 modules transformed`).
+- `npm run sync:obsidian` — notas sincronizadas com o Vault.
+
+### Próximo passo recomendado
+- Testar visualmente a nova Home em 375px / 768px / 1440px e, quando autorizado, empacotar a versão Android com Capacitor.
 
 ---
 

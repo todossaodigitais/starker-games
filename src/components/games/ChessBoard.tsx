@@ -1,7 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Bot, RotateCcw, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 import {
   getLegalChessMoves,
   type ChessMove,
@@ -13,11 +11,7 @@ import {
 export interface ChessBoardProps {
   state: ChessState;
   mode: 'ai' | 'local';
-  clockMode: '5+0' | '10+0';
-  onModeChange: (mode: 'ai' | 'local') => void;
-  onClockModeChange: (clock: '5+0' | '10+0') => void;
   onMove: (move: ChessMove) => void;
-  onReset: () => void;
 }
 
 const PIECE_UNICODE: Record<'w' | 'b', Record<ChessPiece['type'], string>> = {
@@ -25,15 +19,7 @@ const PIECE_UNICODE: Record<'w' | 'b', Record<ChessPiece['type'], string>> = {
   b: { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' },
 };
 
-export function ChessBoard({
-  state,
-  mode,
-  clockMode,
-  onModeChange,
-  onClockModeChange,
-  onMove,
-  onReset,
-}: ChessBoardProps) {
+export function ChessBoard({ state, mode, onMove }: ChessBoardProps) {
   const [selected, setSelected] = useState<ChessSquare | null>(null);
 
   const legalMoves = useMemo(() => {
@@ -69,69 +55,16 @@ export function ChessBoard({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant={mode === 'ai' ? 'premium' : 'secondary'}
-            size="sm"
-            leftIcon={<Bot className="h-4 w-4" />}
-            onClick={() => {
-              setSelected(null);
-              onModeChange('ai');
-            }}
-          >
-            Contra IA
-          </Button>
-          <Button
-            variant={mode === 'local' ? 'premium' : 'secondary'}
-            size="sm"
-            leftIcon={<Users className="h-4 w-4" />}
-            onClick={() => {
-              setSelected(null);
-              onModeChange('local');
-            }}
-          >
-            2 Jogadores Local
-          </Button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant={clockMode === '5+0' ? 'primary' : 'ghost'}
-            size="sm"
-            onClick={() => onClockModeChange('5+0')}
-          >
-            Rápido 5+0
-          </Button>
-          <Button
-            variant={clockMode === '10+0' ? 'primary' : 'ghost'}
-            size="sm"
-            onClick={() => onClockModeChange('10+0')}
-          >
-            Clássico 10+0
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            leftIcon={<RotateCcw className="h-4 w-4" />}
-            onClick={() => {
-              setSelected(null);
-              onReset();
-            }}
-          >
-            Reiniciar
-          </Button>
-        </div>
-      </div>
-
+    <div className="flex h-full w-full flex-col items-center justify-center gap-2">
       {state.status === 'check' ? (
-        <div className="flex justify-center">
-          <Badge variant="danger">XEQUE!</Badge>
-        </div>
-      ) : null}
+        <Badge variant="danger">XEQUE!</Badge>
+      ) : (
+        <Badge variant={state.turn === 'w' ? 'gold' : 'navy'}>
+          Vez das {state.turn === 'w' ? 'Brancas' : 'Pretas'}
+        </Badge>
+      )}
 
-      <div className="mx-auto grid w-full max-w-[420px] grid-cols-8 overflow-hidden rounded-2xl border-2 border-[#D4A94F]/55 shadow-2xl">
+      <div className="mx-auto grid aspect-square w-full max-w-[min(92vw,calc(100dvh-12rem),620px)] grid-cols-8 overflow-hidden rounded-2xl border-2 border-[#D4A94F]/55 shadow-2xl">
         {state.board.map((rowArr, r) =>
           rowArr.map((piece, c) => {
             const isLight = (r + c) % 2 === 0;
@@ -144,7 +77,7 @@ export function ChessBoard({
                 type="button"
                 onClick={() => handleSquareClick(r, c)}
                 aria-label={`Casa ${'abcdefgh'[c]}${8 - r}`}
-                className={`relative flex aspect-square items-center justify-center text-2xl transition sm:text-3xl ${
+                className={`relative flex aspect-square items-center justify-center text-[clamp(16px,3.6vw,38px)] transition ${
                   isSelected
                     ? 'bg-[#D4A94F]/55'
                     : isLight
@@ -157,7 +90,7 @@ export function ChessBoard({
                     className={`pointer-events-none absolute rounded-full ${
                       piece
                         ? 'inset-1 border-2 border-[#F5D37A]'
-                        : 'h-3 w-3 bg-[#F5D37A]/80'
+                        : 'h-[18%] w-[18%] bg-[#F5D37A]/80'
                     }`}
                   />
                 ) : null}

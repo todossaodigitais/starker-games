@@ -1,4 +1,14 @@
+import type { AiDifficulty } from '@/games/difficulty';
+
 export type GameAvailability = 'Disponível' | 'Em breve' | 'Em desenvolvimento';
+
+export interface GameSetupOption {
+  /** Nome do parâmetro na URL (ex.: grade, relogio, meta, variante). */
+  id: string;
+  label: string;
+  choices: Array<{ value: string; label: string }>;
+  defaultValue: string;
+}
 
 export type GameCategory = 'Tabuleiro' | 'Estratégia' | 'Lógica' | 'Cartas' | 'Palavras';
 
@@ -17,6 +27,16 @@ export interface GameCatalogItem {
   accentFrom: string;
   accentTo: string;
   recentProgress?: string;
+  /** Quantidades de jogadores oferecidas em cada modo, quando o jogo permite. */
+  playerOptions?: {
+    ai?: number[];
+    local?: number[];
+    online?: number[];
+  };
+  /** Níveis de dificuldade da IA oferecidos na preparação da partida. */
+  aiLevels?: AiDifficulty[];
+  /** Regras extras escolhidas antes da partida (grade, relógio, meta, variante...). */
+  setupOptions?: GameSetupOption[];
 }
 
 export interface RoomItem {
@@ -97,15 +117,6 @@ export const DEMO_USER = {
 
 export const HERO_SLIDES: HeroSlide[] = [
   {
-    id: 'slide-arena',
-    badge: 'STARKER ARENA • DEMONSTRAÇÃO',
-    title: 'Copa Clube Starker de Dominó & Xadrez',
-    subtitle:
-      'Inscrições abertas no modo demonstrativo. Monte sua chave, acompanhe rankings e dispute partidas limpas.',
-    ctaLabel: 'Explorar Torneios',
-    ctaPath: '/torneios',
-  },
-  {
     id: 'slide-offline',
     badge: 'WEB + ANDROID OFFLINE',
     title: 'Jogue mesmo sem conexão com a internet',
@@ -141,6 +152,19 @@ export const GAMES_CATALOG: GameCatalogItem[] = [
     accentFrom: '#173A78',
     accentTo: '#0A183D',
     recentProgress: 'Última partida vs IA • 75 pts',
+    playerOptions: { ai: [2, 3, 4], online: [2, 3, 4] },
+    aiLevels: ['facil', 'medio', 'avancado'],
+    setupOptions: [
+      {
+        id: 'meta',
+        label: 'Meta de pontos',
+        choices: [
+          { value: '50', label: '50 pontos' },
+          { value: '100', label: '100 pontos' },
+        ],
+        defaultValue: '50',
+      },
+    ],
   },
   {
     id: 'xadrez',
@@ -157,6 +181,19 @@ export const GAMES_CATALOG: GameCatalogItem[] = [
     accentFrom: '#1F488E',
     accentTo: '#0F2A5A',
     recentProgress: 'Modo Rápido • Abertura Ruy Lopez',
+    playerOptions: { ai: [2], local: [2], online: [2] },
+    aiLevels: ['facil', 'medio', 'avancado'],
+    setupOptions: [
+      {
+        id: 'relogio',
+        label: 'Relógio',
+        choices: [
+          { value: '5+0', label: 'Rápido 5+0' },
+          { value: '10+0', label: 'Clássico 10+0' },
+        ],
+        defaultValue: '5+0',
+      },
+    ],
   },
   {
     id: 'jogo-da-velha',
@@ -173,6 +210,19 @@ export const GAMES_CATALOG: GameCatalogItem[] = [
     accentFrom: '#19407E',
     accentTo: '#0A183D',
     recentProgress: 'Jogável agora no modo Offline!',
+    playerOptions: { ai: [2], local: [2], online: [2] },
+    aiLevels: ['facil', 'medio', 'avancado'],
+    setupOptions: [
+      {
+        id: 'variante',
+        label: 'Tabuleiro',
+        choices: [
+          { value: 'classico', label: 'Clássico 3×3' },
+          { value: 'super', label: 'Super Velha 9×9' },
+        ],
+        defaultValue: 'classico',
+      },
+    ],
   },
   {
     id: 'pontos-e-quadrados',
@@ -188,6 +238,21 @@ export const GAMES_CATALOG: GameCatalogItem[] = [
     featured: true,
     accentFrom: '#16386F',
     accentTo: '#0B1D47',
+    playerOptions: { ai: [2], local: [2], online: [2] },
+    aiLevels: ['facil', 'medio', 'avancado'],
+    setupOptions: [
+      {
+        id: 'grade',
+        label: 'Tamanho da grade',
+        choices: [
+          { value: '3', label: '3×3 Rápido' },
+          { value: '4', label: '4×4 Clássico' },
+          { value: '5', label: '5×5 Estratégico' },
+          { value: '6', label: '6×6 Mestre' },
+        ],
+        defaultValue: '4',
+      },
+    ],
   },
   {
     id: 'damas',
@@ -433,6 +498,161 @@ export const NEWS_UPDATES = [
     tag: 'SEGURANÇA',
     title: 'Proteção de menores e transparência financeira',
     summary: 'Moedas virtuais separadas de funções comerciais; operações reais desativadas nesta etapa.',
+  },
+];
+
+// ---------------------------------------------------------------------------
+// Coleções do Menu Jogos (cards que agrupam os jogos por família)
+// ---------------------------------------------------------------------------
+
+export type GameCollectionIcon =
+  | 'board'
+  | 'cards'
+  | 'retro'
+  | 'logic'
+  | 'misc'
+  | 'party'
+  | 'words'
+  | 'puzzle'
+  | 'business'
+  | 'solo';
+
+export interface GameCollectionItem {
+  id: string;
+  name: string;
+  /** Slug usado para arte e para abrir o jogo real no catálogo, quando existir. */
+  slug?: string;
+  status: GameAvailability;
+  players: string;
+  modalities: string[];
+}
+
+export interface GameCollection {
+  id: string;
+  name: string;
+  tagline: string;
+  icon: GameCollectionIcon;
+  items: GameCollectionItem[];
+}
+
+export const GAME_COLLECTIONS: GameCollection[] = [
+  {
+    id: 'tabuleiro',
+    name: 'Tabuleiro Clássico',
+    tagline: 'Clássicos de mesa para jogar sozinho, no mesmo aparelho ou online.',
+    icon: 'board',
+    items: [
+      { id: 'domino', name: 'Dominó', slug: 'domino', status: 'Disponível', players: '2 a 4 jogadores', modalities: ['Solo', 'Local', 'Online'] },
+      { id: 'xadrez', name: 'Xadrez', slug: 'xadrez', status: 'Disponível', players: '2 jogadores', modalities: ['Solo', 'Local', 'Online'] },
+      { id: 'damas', name: 'Damas Clássicas', slug: 'damas', status: 'Em breve', players: '2 jogadores', modalities: ['Solo', 'Local', 'Online'] },
+      { id: 'ludo', name: 'Ludo Club Starker', slug: 'ludo', status: 'Em breve', players: '2 a 4 jogadores', modalities: ['Local', 'Online'] },
+      { id: 'gamao', name: 'Gamão', slug: 'gamao', status: 'Em desenvolvimento', players: '2 jogadores', modalities: ['Solo', 'Local'] },
+    ],
+  },
+  {
+    id: 'cartas',
+    name: 'Cartas & Baralho',
+    tagline: 'Jogos de baralho, blefe e rodadas com amigos ao redor da mesa.',
+    icon: 'cards',
+    items: [
+      { id: 'uno-starker', name: 'UNO Starker', status: 'Em breve', players: '2 a 10 jogadores', modalities: ['Local', 'Online'] },
+      { id: 'cartas-starker', name: 'Cartas Starker', slug: 'cartas-starker', status: 'Em desenvolvimento', players: '2 a 4 jogadores', modalities: ['Local', 'Online'] },
+      { id: 'truco', name: 'Truco do Clube', slug: 'truco', status: 'Em breve', players: '2 a 4 jogadores', modalities: ['Local', 'Online'] },
+    ],
+  },
+  {
+    id: 'retro',
+    name: 'Retrô & Videogames Antigos',
+    tagline: 'Homenagem aos videogames clássicos: PS1, PS2, Nintendo e Mega Drive.',
+    icon: 'retro',
+    items: [
+      { id: 'retro-ps1', name: 'Clássicos PS1', status: 'Em breve', players: '1 a 2 jogadores', modalities: ['Solo', 'Local'] },
+      { id: 'retro-ps2', name: 'Clássicos PS2', status: 'Em breve', players: '1 a 4 jogadores', modalities: ['Solo', 'Local'] },
+      { id: 'retro-n64', name: 'Nintendo 64', status: 'Em breve', players: '1 a 4 jogadores', modalities: ['Solo', 'Local'] },
+      { id: 'retro-snes', name: 'Super Nintendo', status: 'Em breve', players: '1 a 2 jogadores', modalities: ['Solo', 'Local'] },
+      { id: 'retro-mega', name: 'Mega Drive', status: 'Em breve', players: '1 a 2 jogadores', modalities: ['Solo', 'Local'] },
+    ],
+  },
+  {
+    id: 'logica',
+    name: 'Lógica & Raciocínio',
+    tagline: 'Desafios rápidos para treinar a mente, sozinho ou em duelo.',
+    icon: 'logic',
+    items: [
+      { id: 'jogo-da-velha', name: 'Jogo da Velha', slug: 'jogo-da-velha', status: 'Disponível', players: '2 jogadores', modalities: ['Solo', 'Local', 'Online'] },
+      { id: 'pontos-e-quadrados', name: 'Pontos e Quadrados', slug: 'pontos-e-quadrados', status: 'Disponível', players: '2 jogadores', modalities: ['Solo', 'Local', 'Online'] },
+      { id: 'memoria', name: 'Memória Tática', slug: 'memoria', status: 'Em breve', players: '1 a 2 jogadores', modalities: ['Solo', 'Local'] },
+    ],
+  },
+  {
+    id: 'diversos',
+    name: 'Diversos & Arena',
+    tagline: 'Estratégia, conhecimento e desafios que fogem das categorias tradicionais.',
+    icon: 'misc',
+    items: [
+      { id: 'batalha-naval', name: 'Batalha Naval', slug: 'batalha-naval', status: 'Em desenvolvimento', players: '2 jogadores', modalities: ['Solo', 'Online'] },
+      { id: 'quiz-starker', name: 'Quiz Arena', slug: 'quiz-starker', status: 'Em desenvolvimento', players: '2 a 8 jogadores', modalities: ['Online'] },
+    ],
+  },
+  {
+    id: 'festa',
+    name: 'Festa & Blefe',
+    tagline: 'Rodadas de grupo, mentiras divertidas e muita conversa para 3 a 12 jogadores.',
+    icon: 'party',
+    items: [
+      { id: 'quem-esta-mentindo', name: 'Quem Está Mentindo?', status: 'Em breve', players: '3 a 8 jogadores', modalities: ['Local', 'Online'] },
+      { id: 'mimica', name: 'Mímica Starker', status: 'Em breve', players: '4 a 10 jogadores', modalities: ['Local', 'Online'] },
+      { id: 'impostor', name: 'Impostor', status: 'Em breve', players: '4 a 12 jogadores', modalities: ['Local', 'Online'] },
+      { id: 'eu-nunca', name: 'Eu Nunca Starker', status: 'Em breve', players: '3 a 10 jogadores', modalities: ['Local'] },
+    ],
+  },
+  {
+    id: 'palavras',
+    name: 'Palavras',
+    tagline: 'Forca, stop e cruzadas para quem gosta de desafiar o vocabulário.',
+    icon: 'words',
+    items: [
+      { id: 'forca', name: 'Forca Starker', status: 'Em breve', players: '1 a 4 jogadores', modalities: ['Solo', 'Local'] },
+      { id: 'stop', name: 'Stop / Adedonha', status: 'Em breve', players: '2 a 6 jogadores', modalities: ['Local', 'Online'] },
+      { id: 'caca-palavras', name: 'Caça-palavras', status: 'Em breve', players: '1 jogador', modalities: ['Solo'] },
+      { id: 'palavras-cruzadas', name: 'Palavras Cruzadas', status: 'Em breve', players: '1 jogador', modalities: ['Solo'] },
+    ],
+  },
+  {
+    id: 'puzzle-arcade',
+    name: 'Puzzle & Arcade',
+    tagline: 'Desafios rápidos e viciantes, do raciocínio puro à ação clássica.',
+    icon: 'puzzle',
+    items: [
+      { id: '2048', name: '2048 Starker', status: 'Em breve', players: '1 jogador', modalities: ['Solo'] },
+      { id: 'ligar-4', name: 'Ligar 4', status: 'Em breve', players: '2 jogadores', modalities: ['Solo', 'Local', 'Online'] },
+      { id: 'quebra-cabeca', name: 'Quebra-cabeça Deslizante', status: 'Em breve', players: '1 jogador', modalities: ['Solo'] },
+      { id: 'snake', name: 'Snake Starker', status: 'Em breve', players: '1 a 4 jogadores', modalities: ['Solo', 'Local'] },
+      { id: 'pong', name: 'Pong Estilizado', status: 'Em breve', players: '1 a 2 jogadores', modalities: ['Solo', 'Local'] },
+      { id: 'sudoku', name: 'Sudoku Starker', status: 'Em breve', players: '1 jogador', modalities: ['Solo'] },
+    ],
+  },
+  {
+    id: 'imobiliario',
+    name: 'Imobiliário & Negócios',
+    tagline: 'Compre, negocie e vença rodadas de tabuleiro com dinheiro de mentira.',
+    icon: 'business',
+    items: [
+      { id: 'banco-imobiliario', name: 'Banco Imobiliário', status: 'Em breve', players: '2 a 6 jogadores', modalities: ['Local', 'Online'] },
+      { id: 'jogo-da-vida', name: 'Jogo da Vida', status: 'Em breve', players: '2 a 6 jogadores', modalities: ['Local', 'Online'] },
+      { id: 'detetive', name: 'Detetive Starker', status: 'Em breve', players: '2 a 6 jogadores', modalities: ['Local', 'Online'] },
+    ],
+  },
+  {
+    id: 'solo',
+    name: 'Duelos Solo',
+    tagline: 'Partidas individuais, paciências e desafios diários com ranking.',
+    icon: 'solo',
+    items: [
+      { id: 'paciencia', name: 'Paciência Clássica', status: 'Em breve', players: '1 jogador', modalities: ['Solo'] },
+      { id: 'paciencia-spider', name: 'Paciência Spider', status: 'Em breve', players: '1 jogador', modalities: ['Solo'] },
+      { id: 'desafio-diario', name: 'Desafio Diário', status: 'Em breve', players: '1 jogador', modalities: ['Solo', 'Ranking'] },
+    ],
   },
 ];
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Clock,
@@ -26,6 +26,7 @@ import {
   type ChessMove,
   type ChessState,
 } from '@/games/chessEngine';
+import { parseAiDifficulty } from '@/games/difficulty';
 import {
   chooseAiDominoAction,
   createDominoMatch,
@@ -69,10 +70,29 @@ function formatTime(s: number): string {
 
 export function GamePlayPage() {
   const { slug } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, addCoins, addXp, notify } = useApp();
 
   const game = GAMES_CATALOG.find((g) => g.slug === slug) || GAMES_CATALOG[0];
+
+  // Configuração escolhida na tela de opções do jogo (modo, jogadores e regras)
+  const requestedMode: 'ai' | 'local' = searchParams.get('modo') === 'local' ? 'local' : 'ai';
+  const requestedPlayers = Math.min(4, Math.max(2, Number(searchParams.get('jogadores')) || 2));
+  const aiDifficulty = parseAiDifficulty(searchParams.get('nivel'));
+
+  const setupValue = (id: string): string | null => {
+    const option = game.setupOptions?.find((item) => item.id === id);
+    const raw = searchParams.get(id);
+    if (!option) return raw;
+    return option.choices.some((choice) => choice.value === raw) ? raw : option.defaultValue;
+  };
+
+  const tttVariant: 'classic' | 'ultimate' =
+    setupValue('variante') === 'super' ? 'ultimate' : 'classic';
+  const dotsGridSize = Math.min(6, Math.max(3, Number(setupValue('grade')) || 4));
+  const chessClockMode: '5+0' | '10+0' = setupValue('relogio') === '10+0' ? '10+0' : '5+0';
+  const dominoTargetScore = Number(setupValue('meta')) === 100 ? 100 : 50;
 
   const [seconds, setSeconds] = useState(0);
   const [history, setHistory] = useState<string[]>([]);
@@ -85,23 +105,32 @@ export function GamePlayPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
 
+  // Modos definidos na preparação da partida (não mudam durante o jogo)
+  const tttMode = requestedMode;
+  const dotsMode = requestedMode;
+  const chessMode = requestedMode;
+
   // Tic-Tac-Toe state
-  const [tttMode, setTttMode] = useState<'ai' | 'local'>('ai');
   const [tttBoard, setTttBoard] = useState<TicTacToeMark[]>(Array(9).fill(null));
   const [tttTurn, setTttTurn] = useState<'X' | 'O'>('X');
+  const [boardResetKey, setBoardResetKey] = useState(0);
 
   // Dots & Boxes state
-  const [dotsMode, setDotsMode] = useState<'ai' | 'local'>('ai');
-  const [dotsState, setDotsState] = useState<DotsAndBoxesState>(() => createDotsAndBoxesState(4));
+  const [dotsState, setDotsState] = useState<DotsAndBoxesState>(() =>
+    createDotsAndBoxesState(dotsGridSize)
+  );
 
   // Domino state
-  const [dominoState, setDominoState] = useState<DominoState>(() => createDominoMatch(50));
+  const [dominoState, setDominoState] = useState<DominoState>(() =>
+    createDominoMatch(requestedPlayers, dominoTargetScore)
+  );
 
   // Chess state
-  const [chessMode, setChessMode] = useState<'ai' | 'local'>('ai');
-  const [chessClockMode, setChessClockMode] = useState<'5+0' | '10+0'>('5+0');
   const [chessState, setChessState] = useState<ChessState>(() => createInitialChessState());
-  const [chessTimers, setChessTimers] = useState({ w: 300, b: 300 });
+  const [chessTimers, setChessTimers] = useState(() => {
+    const secs = chessClockMode === '5+0' ? 300 : 600;
+    return { w: secs, b: secs };
+  });
 
   const aiTimeoutRef = useRef<number | null>(null);
   const recordedFinishRef = useRef(false);
@@ -124,7 +153,7 @@ export function GamePlayPage() {
 
     const saved = loadOfflineMatch<Record<string, unknown>>(game.slug);
     if (saved) {
-      if (game.slug === 'domino' && saved.state && 'chain' in saved.state) {
+      if (game.slug === 'domino' && saved.state && 'seats' in saved.state) {
         setDominoState(saved.state as unknown as DominoState);
         setSeconds(saved.elapsedSeconds);
         notify('Partida offline retomada', 'Progresso local restaurado automaticamente.', 'info');
@@ -184,11 +213,11 @@ export function GamePlayPage() {
   };
 
   // ---------------- TIC TAC TOE ----------------
-  const resetTicTacToe = (nextMode?: 'ai' | 'local') => {
+  const resetTicTacToe = () => {
     if (aiTimeoutRef.current) window.clearTimeout(aiTimeoutRef.current);
-    if (nextMode) setTttMode(nextMode);
     setTttBoard(Array(9).fill(null));
     setTttTurn('X');
+    setBoardResetKey((key) => key + 1);
     setSeconds(0);
     setHistory([]);
     recordedFinishRef.current = false;
@@ -223,7 +252,7 @@ export function GamePlayPage() {
 
     setTttTurn('O');
     aiTimeoutRef.current = window.setTimeout(() => {
-      const aiIdx = pickBestTicTacToeMove(next, 'O');
+      const aiIdx = pickBestTicTacToeMove(next, 'O', aiDifficulty);
       if (aiIdx === -1) return;
       const afterAi = [...next];
       afterAi[aiIdx] = 'O';
@@ -243,9 +272,8 @@ export function GamePlayPage() {
   };
 
   // ---------------- DOTS AND BOXES ----------------
-  const resetDots = (gridSize = dotsState.gridSize, nextMode = dotsMode) => {
+  const resetDots = (gridSize = dotsState.gridSize) => {
     if (aiTimeoutRef.current) window.clearTimeout(aiTimeoutRef.current);
-    setDotsMode(nextMode);
     setDotsState(createDotsAndBoxesState(gridSize));
     setSeconds(0);
     setHistory([]);
@@ -273,7 +301,7 @@ export function GamePlayPage() {
 
     if (dotsMode === 'ai' && dotsState.turn === 2) {
       aiTimeoutRef.current = window.setTimeout(() => {
-        const move = pickDotsAiMove(dotsState);
+        const move = pickDotsAiMove(dotsState, aiDifficulty);
         if (!move) return;
         const { nextState, capturedBoxes } = applyDotsMove(dotsState, move);
         setDotsState(nextState);
@@ -302,9 +330,9 @@ export function GamePlayPage() {
     if (aiTimeoutRef.current) window.clearTimeout(aiTimeoutRef.current);
     setDominoState(
       createDominoMatch(
+        dominoState.seats.length,
         targetScore,
-        keepPoints ? dominoState.playerPoints : 0,
-        keepPoints ? dominoState.aiPoints : 0
+        keepPoints ? dominoState.seats.map((seat) => seat.points) : []
       )
     );
     setSeconds(0);
@@ -317,47 +345,51 @@ export function GamePlayPage() {
   useEffect(() => {
     if (game.slug !== 'domino') return;
     if (dominoState.winner !== null) {
+      const winnerSeat =
+        dominoState.winner === 'DRAW' ? null : dominoState.seats[dominoState.winner];
       handleMatchConcluded(
-        dominoState.winner === 'player'
+        dominoState.winner === 0
           ? 'win'
           : dominoState.winner === 'DRAW'
             ? 'draw'
             : 'loss',
-        dominoState.winner === 'player'
+        dominoState.winner === 0
           ? 'Rodada vencida no Dominó!'
           : dominoState.winner === 'DRAW'
             ? 'Rodada empatada!'
-            : 'IA venceu a rodada',
-        `${dominoState.reason} Placar acumulado: Você ${dominoState.playerPoints} × ${dominoState.aiPoints} IA.`
+            : `${winnerSeat?.name ?? 'IA'} venceu a rodada`,
+        `${dominoState.reason} Placar acumulado: ${dominoState.seats
+          .map((seat) => `${seat.name} ${seat.points}`)
+          .join(' • ')}.`
       );
       return;
     }
 
-    if (dominoState.turn === 'ai') {
-      aiTimeoutRef.current = window.setTimeout(() => {
-        const action = chooseAiDominoAction(dominoState);
-        if (action.type === 'play') {
-          const next = playDominoTile(dominoState, 'ai', action.tileId, action.side);
-          if (next) {
-            setDominoState(next);
-            setHistory((prev) => [`IA jogou pedra (${action.side})`, ...prev]);
-          }
-        } else if (action.type === 'draw') {
-          setDominoState(drawFromBoneyard(dominoState, 'ai'));
-          setHistory((prev) => ['IA comprou do monte', ...prev]);
-        } else {
-          setDominoState(passDominoTurn(dominoState, 'ai'));
-          setHistory((prev) => ['IA passou a vez', ...prev]);
+    const aiSeatIndex = dominoState.turn;
+    if (aiSeatIndex === 0) return;
+    const aiName = dominoState.seats[aiSeatIndex]?.name ?? 'IA';
+
+    aiTimeoutRef.current = window.setTimeout(() => {
+      const action = chooseAiDominoAction(dominoState, aiSeatIndex, aiDifficulty);
+      if (action.type === 'play') {
+        const next = playDominoTile(dominoState, aiSeatIndex, action.tileId, action.side);
+        if (next) {
+          setDominoState(next);
+          setHistory((prev) => [`${aiName} jogou pedra (${action.side})`, ...prev]);
         }
-      }, 420);
-    }
+      } else if (action.type === 'draw') {
+        setDominoState(drawFromBoneyard(dominoState, aiSeatIndex));
+        setHistory((prev) => [`${aiName} comprou do monte`, ...prev]);
+      } else {
+        setDominoState(passDominoTurn(dominoState, aiSeatIndex));
+        setHistory((prev) => [`${aiName} passou a vez`, ...prev]);
+      }
+    }, 420);
   }, [game.slug, dominoState]);
 
   // ---------------- CHESS ----------------
-  const resetChess = (nextMode = chessMode, nextClock = chessClockMode) => {
+  const resetChess = (nextClock = chessClockMode) => {
     if (aiTimeoutRef.current) window.clearTimeout(aiTimeoutRef.current);
-    setChessMode(nextMode);
-    setChessClockMode(nextClock);
     const secs = nextClock === '5+0' ? 300 : 600;
     setChessTimers({ w: secs, b: secs });
     setChessState(createInitialChessState());
@@ -385,7 +417,7 @@ export function GamePlayPage() {
 
     if (chessMode === 'ai' && chessState.turn === 'b') {
       aiTimeoutRef.current = window.setTimeout(() => {
-        const aiMove = pickAiChessMove(chessState);
+        const aiMove = pickAiChessMove(chessState, aiDifficulty);
         if (!aiMove) return;
         const next = applyChessMove(chessState, aiMove);
         setChessState(next);
@@ -401,7 +433,8 @@ export function GamePlayPage() {
   };
 
   const handleSaveOffline = () => {
-    if (game.slug === 'domino') saveOfflineMatch('domino', 'ai', seconds, dominoState);
+    if (game.slug === 'domino')
+      saveOfflineMatch('domino', `ai-${dominoState.seats.length}p`, seconds, dominoState);
     else if (game.slug === 'pontos-e-quadrados')
       saveOfflineMatch('pontos-e-quadrados', dotsMode, seconds, dotsState);
     else if (game.slug === 'xadrez') saveOfflineMatch('xadrez', chessMode, seconds, chessState);
@@ -439,15 +472,23 @@ export function GamePlayPage() {
             <Avatar name={user.name} size="sm" online premiumFrame />
             <div>
               <p className="text-xs font-bold text-white">{user.name}</p>
-              <p className="text-[11px] text-[#F5D37A]">Pontos: {dominoState.playerPoints}</p>
+              <p className="text-[11px] text-[#F5D37A]">
+                Pontos: {dominoState.seats[0]?.points ?? 0}
+              </p>
             </div>
           </div>
-          <Badge variant={dominoState.turn === 'player' ? 'gold' : 'navy'}>
-            {dominoState.turn === 'player' ? 'Sua vez' : 'Vez da IA...'}
+          <Badge variant={dominoState.turn === 0 ? 'gold' : 'navy'}>
+            {dominoState.turn === 0
+              ? 'Sua vez'
+              : `Vez de ${dominoState.seats[dominoState.turn]?.name ?? 'IA'}...`}
           </Badge>
-          <div className="text-right">
-            <p className="text-xs font-bold text-white">IA Starker</p>
-            <p className="text-[11px] text-[#A9B4C7]">Pontos: {dominoState.aiPoints}</p>
+          <div className="flex flex-wrap gap-3 text-right">
+            {dominoState.seats.slice(1).map((seat) => (
+              <div key={seat.id}>
+                <p className="text-xs font-bold text-white">{seat.name}</p>
+                <p className="text-[11px] text-[#A9B4C7]">Pontos: {seat.points}</p>
+              </div>
+            ))}
           </div>
         </div>
       );
@@ -562,50 +603,36 @@ export function GamePlayPage() {
         <div className="w-full h-full flex-1 flex flex-col items-center justify-center overflow-hidden">
           {game.slug === 'jogo-da-velha' ? (
             <TicTacToeBoard
+              key={boardResetKey}
               board={tttBoard}
               mode={tttMode}
-              onModeChange={(m) => resetTicTacToe(m)}
+              variant={tttVariant}
+              difficulty={aiDifficulty}
               onCellClick={handleTttCell}
-              onReset={() => resetTicTacToe()}
             />
           ) : game.slug === 'pontos-e-quadrados' ? (
-            <DotsAndBoxesBoard
-              state={dotsState}
-              mode={dotsMode}
-              onModeChange={(m) => resetDots(dotsState.gridSize, m)}
-              onMove={handleDotsMove}
-              onReset={(size) => resetDots(size)}
-            />
+            <DotsAndBoxesBoard state={dotsState} onMove={handleDotsMove} />
           ) : game.slug === 'domino' ? (
             <DominoBoard
               state={dominoState}
               onPlayTile={(tileId, side: DominoSide) => {
-                const next = playDominoTile(dominoState, 'player', tileId, side);
+                const next = playDominoTile(dominoState, 0, tileId, side);
                 if (next) {
                   setDominoState(next);
                   setHistory((prev) => [`Você jogou pedra (${side})`, ...prev]);
                 }
               }}
               onDraw={() => {
-                setDominoState(drawFromBoneyard(dominoState, 'player'));
+                setDominoState(drawFromBoneyard(dominoState, 0));
                 setHistory((prev) => ['Você comprou do monte', ...prev]);
               }}
               onPass={() => {
-                setDominoState(passDominoTurn(dominoState, 'player'));
+                setDominoState(passDominoTurn(dominoState, 0));
                 setHistory((prev) => ['Você passou a vez', ...prev]);
               }}
-              onReset={(target) => resetDomino(target, false)}
             />
           ) : game.slug === 'xadrez' ? (
-            <ChessBoard
-              state={chessState}
-              mode={chessMode}
-              clockMode={chessClockMode}
-              onModeChange={(m) => resetChess(m, chessClockMode)}
-              onClockModeChange={(c) => resetChess(chessMode, c)}
-              onMove={handleChessMove}
-              onReset={() => resetChess()}
-            />
+            <ChessBoard state={chessState} mode={chessMode} onMove={handleChessMove} />
           ) : (
             <div className="rounded-2xl border border-[#D4A94F]/30 bg-[#0A183D]/80 p-8 text-center max-w-md mx-auto">
               <Trophy className="mx-auto h-10 w-10 text-[#D4A94F]" />

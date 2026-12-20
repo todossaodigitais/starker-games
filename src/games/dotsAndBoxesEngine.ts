@@ -1,3 +1,5 @@
+import { pickRandom, type AiDifficulty } from './difficulty.ts';
+
 export type EdgeOrientation = 'h' | 'v';
 
 export interface DotsMove {
@@ -112,9 +114,16 @@ export function getAvailableDotsMoves(state: DotsAndBoxesState): DotsMove[] {
   return moves;
 }
 
-export function pickDotsAiMove(state: DotsAndBoxesState): DotsMove | null {
+export function pickDotsAiMove(
+  state: DotsAndBoxesState,
+  difficulty: AiDifficulty = 'medio'
+): DotsMove | null {
   const moves = getAvailableDotsMoves(state);
   if (moves.length === 0) return null;
+
+  if (difficulty === 'facil') {
+    return pickRandom(moves);
+  }
 
   // 1. Capture any box if possible
   for (const move of moves) {
@@ -136,5 +145,28 @@ export function pickDotsAiMove(state: DotsAndBoxesState): DotsMove | null {
   });
 
   const pool = safeMoves.length > 0 ? safeMoves : moves;
-  return pool[Math.floor(Math.random() * pool.length)];
+
+  if (difficulty === 'medio') {
+    return pickRandom(pool);
+  }
+
+  // Avançado: evita o lance que entrega mais caixas para o adversário no próximo turno.
+  let bestMove = pool[0];
+  let bestScore = -Infinity;
+
+  for (const move of pool) {
+    const { nextState, capturedBoxes } = applyDotsMove(state, move);
+    let opponentBest = 0;
+    for (const reply of getAvailableDotsMoves(nextState)) {
+      const { capturedBoxes: replyBoxes } = applyDotsMove(nextState, reply);
+      opponentBest = Math.max(opponentBest, replyBoxes);
+    }
+    const score = capturedBoxes * 10 - opponentBest + Math.random() * 0.5;
+    if (score > bestScore) {
+      bestScore = score;
+      bestMove = move;
+    }
+  }
+
+  return bestMove;
 }

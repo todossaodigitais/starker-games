@@ -24,6 +24,9 @@ Voltar ao [[00 - Painel STARKER GAMES]] | Ver [[05 - Registro de Alteracoes (Cha
 
 ## Etapa 2 — Home e Navegação
 - [x] Home completa (`HomePage`: Banner carrossel, Continue jogando, Jogos populares, Salas abertas, Amigos online, Starker Arena, Minha evolução, Loja em destaque, Novidades + Modal de criação de sala)
+- [x] Home enxuta (2026-12-20): Continue Jogando com lista de partidas salvas, Amigos Online como card principal e Jogos Populares em caixa clicável; removidos os cards da Copa Clube Starker e da Loja de Cosméticos da Home
+- [x] Tela dedicada por coleção de jogos (2026-12-20): rota `/jogos/:collectionId`, prévia de 2 jogos no catálogo, botão voltar sem histórico infinito e fluxo de saída do Android com aviso na Home
+- [x] Menu Jogos em cards de coleções (2026-12-20): 10 coleções (Tabuleiro Clássico, Cartas & Baralho, Retrô & Videogames Antigos, Lógica & Raciocínio, Diversos & Arena, Festa & Blefe, Palavras, Puzzle & Arcade, Imobiliário & Negócios e Duelos Solo), com 38 títulos, contagem de jogadores, modalidades e filtros de busca Online/Offline; cada card mostra 2 jogos em prévia com "Ver todos os jogos" para expandir
 - [x] Catálogo de Jogos completo (`GamesCatalogPage`: busca, categorias, filtros Online/Offline, status Disponível / Em breve / Em desenvolvimento, ações Jogar e Criar Sala)
 - [x] Todas as rotas das 10 áreas principais + Premium + Security + Institucional + Super Admin conectadas em `src/routes/AppRoutes.tsx`
 
@@ -34,6 +37,11 @@ Voltar ao [[00 - Painel STARKER GAMES]] | Ver [[05 - Registro de Alteracoes (Cha
 - [x] Dominó jogável (`dominoEngine.ts` + `DominoBoard.tsx`: 28 pedras, compra do monte, passe, IA local e metas 50/100)
 - [x] Xadrez jogável (`chessEngine.ts` + `ChessBoard.tsx`: lances legais, roque, en passant, xeque/xeque-mate, relógios 5+0 / 10+0 e IA local)
 - [x] Persistência local de partidas e estatísticas offline (`src/offline/offlineStorage.ts`)
+- [x] Mesa de Dominó para 2 a 4 jogadores contra IA (2026-12-20): assentos com mão e placar próprios, turnos sequenciais das IAs, regra de jogo fechado por número de assentos e seleção de quantidade no modal do jogo
+- [x] Modal de jogo configurável (2026-12-20): escolha de modo (IA / Local / Online) e quantidade de jogadores por modo, enviada à partida por `?modo=` e `?jogadores=`
+- [x] Regras definidas antes da partida (2026-12-20): nível da IA, grade de Pontos e Quadrados, relógio de Xadrez, meta de Dominó e variante do Jogo da Velha no modal; controles de regra removidos de dentro da partida
+- [x] Níveis de IA Fácil / Médio / Avançado (2026-12-20) no Jogo da Velha (incluindo Super Velha), Pontos e Quadrados, Xadrez e Dominó
+- [x] Tabuleiros responsivos em tela cheia (2026-12-20): Xadrez, Jogo da Velha, Super Velha e Pontos e Quadrados escalam ao espaço disponível sem corte
 
 ## Etapa 4 — Comunidade e Salas
 - [x] Sistema completo de Salas e Lobby (`src/online/RoomsLobbyPage.tsx`: criação completa com senha opcional/regras/tempo e Lobby com chat demonstrativo, convite e botão Pronto)

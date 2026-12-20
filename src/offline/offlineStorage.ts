@@ -86,6 +86,19 @@ export function saveOfflineMatch<T>(
   }
 }
 
+export function getAllSavedMatches(): SavedMatchRecord[] {
+  try {
+    const raw = localStorage.getItem(SAVED_MATCHES_KEY);
+    if (!raw) return [];
+    const all = JSON.parse(raw) as Record<string, SavedMatchRecord>;
+    return Object.values(all).sort(
+      (a, b) => new Date(b.savedAt).getTime() - new Date(a.savedAt).getTime()
+    );
+  } catch {
+    return [];
+  }
+}
+
 export function loadOfflineMatch<T>(gameSlug: string): SavedMatchRecord<T> | null {
   try {
     const raw = localStorage.getItem(SAVED_MATCHES_KEY);
