@@ -11,13 +11,12 @@ import {
   Trophy,
   WifiOff,
 } from 'lucide-react';
+import { CardGameTable, CARD_GAME_SLUGS } from '@/components/games/cards/CardGameTable';
 import { CheckersBoard } from '@/components/games/CheckersBoard';
 import { ChessBoard } from '@/components/games/ChessBoard';
 import { Game3DTable } from '@/components/games/Game3DTable';
 import { DominoBoard } from '@/components/games/DominoBoard';
 import { DotsAndBoxesBoard } from '@/components/games/DotsAndBoxesBoard';
-import { GammonBoard } from '@/components/games/GammonBoard';
-import { LudoBoard } from '@/components/games/LudoBoard';
 import { TicTacToeBoard } from '@/components/games/TicTacToeBoard';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
@@ -54,23 +53,6 @@ import {
   type DotsAndBoxesState,
   type DotsMove,
 } from '@/games/dotsAndBoxesEngine';
-import {
-  applyGammonMove,
-  chooseAiGammonMove,
-  createGammonMatch,
-  rollGammonDice,
-  type GammonMove,
-  type GammonState,
-} from '@/games/gammonEngine';
-import {
-  applyLudoMove,
-  chooseAiLudoMove,
-  createLudoMatch,
-  getLegalLudoMoves,
-  passLudoTurn,
-  rollLudoDice,
-  type LudoState,
-} from '@/games/ludoEngine';
 import {
   evaluateTicTacToe,
   pickBestTicTacToeMove,
@@ -170,14 +152,6 @@ export function GamePlayPage() {
     createInitialCheckersState()
   );
 
-  // Ludo state
-  const [ludoState, setLudoState] = useState<LudoState>(() =>
-    createLudoMatch(requestedPlayers, requestedMode === 'local')
-  );
-
-  // Gammon (Gamão) state
-  const [gammonState, setGammonState] = useState<GammonState>(() => createGammonMatch());
-
   const aiTimeoutRef = useRef<number | null>(null);
   const recordedFinishRef = useRef(false);
 
@@ -188,9 +162,7 @@ export function GamePlayPage() {
     (game.slug === 'pontos-e-quadrados' && dotsState.winner !== null) ||
     (game.slug === 'domino' && dominoState.winner !== null) ||
     (game.slug === 'xadrez' && chessState.winner !== null) ||
-    (game.slug === 'damas' && checkersState.winner !== null) ||
-    (game.slug === 'ludo' && ludoState.winner !== null) ||
-    (game.slug === 'gamao' && gammonState.winner !== null);
+    (game.slug === 'damas' && checkersState.winner !== null);
 
   // Load offline stats & check saved match on slug change
   useEffect(() => {
@@ -218,14 +190,6 @@ export function GamePlayPage() {
         setCheckersState(saved.state as unknown as CheckersState);
         setSeconds(saved.elapsedSeconds);
         notify('Partida offline retomada', 'Tabuleiro de damas restaurado.', 'info');
-      } else if (game.slug === 'ludo' && saved.state && 'players' in saved.state) {
-        setLudoState(saved.state as unknown as LudoState);
-        setSeconds(saved.elapsedSeconds);
-        notify('Partida offline retomada', 'Partida de Ludo restaurada.', 'info');
-      } else if (game.slug === 'gamao' && saved.state && 'off' in saved.state) {
-        setGammonState(saved.state as unknown as GammonState);
-        setSeconds(saved.elapsedSeconds);
-        notify('Partida offline retomada', 'Partida de Gamão restaurada.', 'info');
       }
     }
 
@@ -540,100 +504,6 @@ export function GamePlayPage() {
     setHistory(next.moveHistory);
   };
 
-  // ---------------- LUDO ----------------
-  const resetLudo = () => {
-    if (aiTimeoutRef.current) window.clearTimeout(aiTimeoutRef.current);
-    setLudoState(createLudoMatch(ludoState.players.length, requestedMode === 'local'));
-    setSeconds(0);
-    setHistory([]);
-    clearOfflineMatch('ludo');
-    recordedFinishRef.current = false;
-    setResultModal({ open: false, title: '', summary: '' });
-  };
-
-  useEffect(() => {
-    if (game.slug !== 'ludo') return;
-    if (ludoState.winner !== null) {
-      handleMatchConcluded(
-        ludoState.winner === 0 ? 'win' : 'loss',
-        ludoState.winner === 0
-          ? 'Você venceu no Ludo!'
-          : `${ludoState.players[ludoState.winner]?.name ?? 'IA'} venceu o Ludo`,
-        'Partida concluída e registrada nas estatísticas offline.'
-      );
-      return;
-    }
-
-    const current = ludoState.players[ludoState.turn];
-    if (!current || current.isHuman) return;
-
-    if (ludoState.dice === null) {
-      aiTimeoutRef.current = window.setTimeout(() => {
-        setLudoState((prev) => rollLudoDice(prev));
-      }, 500);
-      return;
-    }
-
-    const moves = getLegalLudoMoves(ludoState);
-    if (moves.length === 0) {
-      aiTimeoutRef.current = window.setTimeout(() => {
-        setLudoState((prev) => passLudoTurn(prev));
-      }, 600);
-      return;
-    }
-
-    aiTimeoutRef.current = window.setTimeout(() => {
-      const move = chooseAiLudoMove(ludoState, aiDifficulty);
-      if (move) setLudoState(applyLudoMove(ludoState, move.tokenIndex));
-    }, 650);
-  }, [game.slug, ludoState]);
-
-  const handleLudoRoll = () => setLudoState((prev) => rollLudoDice(prev));
-  const handleLudoMove = (tokenIndex: number) =>
-    setLudoState((prev) => applyLudoMove(prev, tokenIndex));
-  const handleLudoPass = () => setLudoState((prev) => passLudoTurn(prev));
-
-  // ---------------- GAMÃO ----------------
-  const resetGammon = () => {
-    if (aiTimeoutRef.current) window.clearTimeout(aiTimeoutRef.current);
-    setGammonState(createGammonMatch());
-    setSeconds(0);
-    setHistory([]);
-    clearOfflineMatch('gamao');
-    recordedFinishRef.current = false;
-    setResultModal({ open: false, title: '', summary: '' });
-  };
-
-  useEffect(() => {
-    if (game.slug !== 'gamao') return;
-    if (gammonState.winner !== null) {
-      handleMatchConcluded(
-        gammonState.winner === 'ivory' ? 'win' : 'loss',
-        gammonState.winner === 'ivory' ? 'Você venceu no Gamão!' : 'IA venceu no Gamão',
-        'Partida concluída e registrada nas estatísticas offline.'
-      );
-      return;
-    }
-
-    if (requestedMode !== 'ai' || gammonState.turn !== 'dark') return;
-
-    if (gammonState.dice.length === 0) {
-      aiTimeoutRef.current = window.setTimeout(() => {
-        setGammonState((prev) => rollGammonDice(prev));
-      }, 500);
-      return;
-    }
-
-    aiTimeoutRef.current = window.setTimeout(() => {
-      const move = chooseAiGammonMove(gammonState, aiDifficulty);
-      if (move) setGammonState(applyGammonMove(gammonState, move));
-    }, 650);
-  }, [game.slug, gammonState]);
-
-  const handleGammonRoll = () => setGammonState((prev) => rollGammonDice(prev));
-  const handleGammonMove = (move: GammonMove) =>
-    setGammonState((prev) => applyGammonMove(prev, move));
-
   const handleSaveOffline = () => {
     if (game.slug === 'domino')
       saveOfflineMatch('domino', `ai-${dominoState.seats.length}p`, seconds, dominoState);
@@ -641,8 +511,6 @@ export function GamePlayPage() {
       saveOfflineMatch('pontos-e-quadrados', dotsMode, seconds, dotsState);
     else if (game.slug === 'xadrez') saveOfflineMatch('xadrez', chessMode, seconds, chessState);
     else if (game.slug === 'damas') saveOfflineMatch('damas', checkersMode, seconds, checkersState);
-    else if (game.slug === 'ludo') saveOfflineMatch('ludo', requestedMode, seconds, ludoState);
-    else if (game.slug === 'gamao') saveOfflineMatch('gamao', requestedMode, seconds, gammonState);
     notify('Progresso salvo localmente', 'Você poderá retomar esta partida mesmo sem internet.', 'success');
   };
 
@@ -912,7 +780,7 @@ export function GamePlayPage() {
 
         {/* Right Controls */}
         <div className="flex items-center gap-2">
-          {game.slug !== 'jogo-da-velha' ? (
+          {!['jogo-da-velha', ...CARD_GAME_SLUGS].includes(game.slug) ? (
             <button
               type="button"
               onClick={handleSaveOffline}
@@ -938,7 +806,7 @@ export function GamePlayPage() {
       {/* Main Arena — Ocupa 100% da tela útil sem rolagem */}
       <main className="flex-1 min-h-0 w-full overflow-hidden p-0 sm:p-3 flex flex-col items-center justify-center max-w-none sm:max-w-6xl mx-auto">
         {/* Score Banner HUD (apenas para jogos que precisam dele, Domino tem mesa completa nativa) */}
-        {game.slug !== 'domino' && game.slug !== 'ludo' && game.slug !== 'gamao' ? (
+        {!['domino', ...CARD_GAME_SLUGS].includes(game.slug) ? (
           <div className="w-full mb-1 shrink-0 px-1.5 sm:px-0 sm:mb-3">
             {renderScoreBanner()}
           </div>
@@ -988,20 +856,6 @@ export function GamePlayPage() {
               mode={checkersMode}
               onMove={handleCheckersMove}
             />
-          ) : game.slug === 'ludo' ? (
-            <LudoBoard
-              state={ludoState}
-              onRoll={handleLudoRoll}
-              onMove={handleLudoMove}
-              onPass={handleLudoPass}
-            />
-          ) : game.slug === 'gamao' ? (
-            <GammonBoard
-              state={gammonState}
-              localMode={requestedMode === 'local'}
-              onRoll={handleGammonRoll}
-              onMove={handleGammonMove}
-            />
           ) : game.slug === 'xadrez' ? (
             <ChessBoard
               state={chessState}
@@ -1009,6 +863,8 @@ export function GamePlayPage() {
               theme="3d"
               onMove={handleChessMove}
             />
+          ) : CARD_GAME_SLUGS.includes(game.slug) ? (
+            <CardGameTable slug={game.slug} difficulty={aiDifficulty} />
           ) : (
             <div className="rounded-2xl border border-[#D4A94F]/30 bg-[#0A183D]/80 p-8 text-center max-w-md mx-auto">
               <Trophy className="mx-auto h-10 w-10 text-[#D4A94F]" />
@@ -1016,7 +872,8 @@ export function GamePlayPage() {
                 {game.name} — Em desenvolvimento
               </h2>
               <p className="mx-auto mt-2 max-w-md text-xs text-[#A9B4C7]">
-                Dominó, Xadrez, Jogo da Velha e Pontos e Quadrados já estão 100% jogáveis em tela cheia agora.
+                Vários jogos já estão jogáveis em tela cheia. Volte ao catálogo para ver o status
+                de cada título.
               </p>
             </div>
           )}
@@ -1075,13 +932,11 @@ export function GamePlayPage() {
                   else if (game.slug === 'domino') resetDomino();
                   else if (game.slug === 'xadrez') resetChess();
                   else if (game.slug === 'damas') resetCheckers();
-                  else if (game.slug === 'ludo') resetLudo();
-                  else if (game.slug === 'gamao') resetGammon();
                 }}
               >
                 Reiniciar esta partida
               </Button>
-              {game.slug !== 'jogo-da-velha' ? (
+              {!['jogo-da-velha', ...CARD_GAME_SLUGS].includes(game.slug) ? (
                 <Button
                   variant="secondary"
                   size="sm"
@@ -1189,8 +1044,6 @@ export function GamePlayPage() {
                 else if (game.slug === 'domino') resetDomino(dominoState.targetScore, true);
                 else if (game.slug === 'xadrez') resetChess();
                 else if (game.slug === 'damas') resetCheckers();
-                else if (game.slug === 'ludo') resetLudo();
-                else if (game.slug === 'gamao') resetGammon();
               }}
             >
               {game.slug === 'domino' ? 'Próxima rodada' : 'Jogar novamente'}

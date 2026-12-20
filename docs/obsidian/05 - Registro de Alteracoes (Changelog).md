@@ -12,6 +12,45 @@ Voltar ao [[00 - Painel STARKER GAMES]] | Ver [[04 - Plano de Etapas e Checklist
 
 ---
 
+## [2026-12-20] Sessão 19 — Ludo & Gamão Removidos e Jogos de Cartas Habilitados
+
+### O que foi feito
+- **Ludo e Gamão removidos do projeto** a pedido do usuário (não faziam sentido no momento):
+  - Apagados os motores (`ludoEngine.ts`, `gammonEngine.ts`), tabuleiros (`LudoBoard.tsx`, `GammonBoard.tsx`) e testes.
+  - Removida toda a integração do `GamePlayPage` e as entradas do catálogo e da coleção.
+- **Cartas & Baralho habilitado com 4 jogos jogáveis:**
+  - **UNO Starker** (`unoEngine.ts`): você contra a IA, combine cor ou número, coringas com escolha de cor, efeitos Pular, Inverter, +2 e +4.
+  - **Truco do Clube** (`trucoEngine.ts`): Truco Paulista simplificado, 3 cartas na mão, melhor de 3 rodadas, pedidos de Truco (1 → 3 → 6 → 9 → 12) e partida até 12 pontos.
+  - **21 Blackjack** (`blackjackEngine.ts`): comprar/parar contra a banca, As valendo 1 ou 11, e estratégia da banca alterada pelo nível escolhido.
+  - **Pares de 3** (`pairsEngine.ts`): compre e descarte cartas para juntar 3 pares antes da IA.
+- **Base compartilhada de cartas** em `src/games/cards.ts` e componentes visuais em `src/components/games/cards/` (`CardFaces`, `BlackjackTable`, `PairsTable`, `UnoTable`, `TrucoTable`, `CardGameTable`).
+- **Catálogo:** UNO Starker, Truco do Clube, 21 Blackjack e Pares de 3 adicionados como **Disponível**; Cartas Starker segue "Em desenvolvimento" (regras autorais ainda não definidas).
+
+### Arquivos alterados
+- `src/games/cards.ts` (novo)
+- `src/games/blackjackEngine.ts` (novo)
+- `src/games/pairsEngine.ts` (novo)
+- `src/games/unoEngine.ts` (novo)
+- `src/games/trucoEngine.ts` (novo)
+- `src/components/games/cards/*` (novo)
+- `src/pages/GamePlayPage.tsx`
+- `src/services/demoData.ts`
+- `tests/games/cards.test.ts` (novo)
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/04 - Plano de Etapas e Checklist.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm run typecheck` — 0 erros de TypeScript.
+- `npm test` — 29 testes passando, 0 falhas.
+- `npm run build` — build de produção concluído com sucesso.
+- `npm run sync:obsidian` — notas sincronizadas com o Vault.
+
+### Próximo passo recomendado
+- Testar os 4 jogos de cartas no navegador e, depois, definir as regras autorais de Cartas Starker.
+
+---
+
 ## [2026-12-20] Sessão 18 — Damas, Ludo e Gamão Habilitados no Tabuleiro Clássico
 
 ### O que foi feito
