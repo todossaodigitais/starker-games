@@ -264,9 +264,11 @@ export const GAMES_CATALOG: GameCatalogItem[] = [
     modalities: ['Contra IA', 'Local', 'Multiplayer'],
     supportsOnline: true,
     supportsOffline: true,
-    status: 'Em breve',
+    status: 'Disponível',
     accentFrom: '#143366',
     accentTo: '#0A183D',
+    playerOptions: { ai: [2], local: [2], online: [2] },
+    aiLevels: ['facil', 'medio', 'avancado'],
   },
   {
     id: 'ludo',
@@ -278,9 +280,11 @@ export const GAMES_CATALOG: GameCatalogItem[] = [
     modalities: ['Salas', 'Contra IA'],
     supportsOnline: true,
     supportsOffline: true,
-    status: 'Em breve',
+    status: 'Disponível',
     accentFrom: '#143366',
     accentTo: '#0A183D',
+    playerOptions: { ai: [2, 3, 4], local: [2, 3, 4], online: [2, 3, 4] },
+    aiLevels: ['facil', 'medio', 'avancado'],
   },
   {
     id: 'batalha-naval',
@@ -306,9 +310,11 @@ export const GAMES_CATALOG: GameCatalogItem[] = [
     modalities: ['Clássico', 'Ranking'],
     supportsOnline: true,
     supportsOffline: true,
-    status: 'Em desenvolvimento',
+    status: 'Disponível',
     accentFrom: '#143366',
     accentTo: '#0A183D',
+    playerOptions: { ai: [2], local: [2], online: [2] },
+    aiLevels: ['facil', 'medio', 'avancado'],
   },
   {
     id: 'memoria',
@@ -544,9 +550,9 @@ export const GAME_COLLECTIONS: GameCollection[] = [
     items: [
       { id: 'domino', name: 'Dominó', slug: 'domino', status: 'Disponível', players: '2 a 4 jogadores', modalities: ['Solo', 'Local', 'Online'] },
       { id: 'xadrez', name: 'Xadrez', slug: 'xadrez', status: 'Disponível', players: '2 jogadores', modalities: ['Solo', 'Local', 'Online'] },
-      { id: 'damas', name: 'Damas Clássicas', slug: 'damas', status: 'Em breve', players: '2 jogadores', modalities: ['Solo', 'Local', 'Online'] },
-      { id: 'ludo', name: 'Ludo Club Starker', slug: 'ludo', status: 'Em breve', players: '2 a 4 jogadores', modalities: ['Local', 'Online'] },
-      { id: 'gamao', name: 'Gamão', slug: 'gamao', status: 'Em desenvolvimento', players: '2 jogadores', modalities: ['Solo', 'Local'] },
+      { id: 'damas', name: 'Damas Clássicas', slug: 'damas', status: 'Disponível', players: '2 jogadores', modalities: ['Solo', 'Local', 'Online'] },
+      { id: 'ludo', name: 'Ludo Club Starker', slug: 'ludo', status: 'Disponível', players: '2 a 4 jogadores', modalities: ['Local', 'Online'] },
+      { id: 'gamao', name: 'Gamão', slug: 'gamao', status: 'Disponível', players: '2 jogadores', modalities: ['Solo', 'Local'] },
     ],
   },
   {
@@ -655,6 +661,77 @@ export const GAME_COLLECTIONS: GameCollection[] = [
     ],
   },
 ];
+
+// ---------------------------------------------------------------------------
+// Temas de mesa 3D (o padrão do clube já é 3D; a loja vende variações)
+// ---------------------------------------------------------------------------
+
+export type TableThemeVariant = 'classic' | 'imperial' | 'marble' | 'emerald' | 'neon';
+
+export interface TableTheme {
+  id: string;
+  name: string;
+  description: string;
+  priceCoins: number;
+  rarity: 'Padrão' | 'Épico' | 'Lendário';
+  variant: TableThemeVariant;
+  isDefault?: boolean;
+}
+
+export const DEFAULT_TABLE_THEME_ID = 'table-classic';
+
+export const TABLE_THEMES: TableTheme[] = [
+  {
+    id: 'table-classic',
+    name: 'Mesa Clássica 3D',
+    description:
+      'Mesa padrão do clube: madeira nobre envernizada, feltro verde e acabamento em ouro.',
+    priceCoins: 0,
+    rarity: 'Padrão',
+    variant: 'classic',
+    isDefault: true,
+  },
+  {
+    id: 'st-table-imperial',
+    name: 'Mesa Imperial Ouro & Ébano',
+    description:
+      'Madeira escura de ébano com detalhes em ouro polido. Um clássico sofisticado do clube.',
+    priceCoins: 900,
+    rarity: 'Lendário',
+    variant: 'imperial',
+  },
+  {
+    id: 'st-table-marble',
+    name: 'Mesa de Mármore Nobre',
+    description:
+      'Tampo de mármore claro com veios naturais e base em madeira nobre. Elegância atemporal.',
+    priceCoins: 800,
+    rarity: 'Épico',
+    variant: 'marble',
+  },
+  {
+    id: 'st-table-emerald',
+    name: 'Mesa Esmeralda do Clube',
+    description:
+      'Feltro esmeralda profundo com moldura dourada. A cara da Starker Arena.',
+    priceCoins: 700,
+    rarity: 'Épico',
+    variant: 'emerald',
+  },
+  {
+    id: 'st-table-neon',
+    name: 'Mesa Neon Arena',
+    description:
+      'Acabamento escuro com brilhos neon ciano e magenta. Para quem gosta de partidas com estilo.',
+    priceCoins: 650,
+    rarity: 'Épico',
+    variant: 'neon',
+  },
+];
+
+export function getTableTheme(id: string | undefined): TableTheme {
+  return TABLE_THEMES.find((theme) => theme.id === id) ?? TABLE_THEMES[0];
+}
 
 export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   {

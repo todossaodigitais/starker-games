@@ -11,6 +11,7 @@ import {
 export interface ChessBoardProps {
   state: ChessState;
   mode: 'ai' | 'local';
+  theme?: 'basic' | '3d';
   onMove: (move: ChessMove) => void;
 }
 
@@ -19,7 +20,7 @@ const PIECE_UNICODE: Record<'w' | 'b', Record<ChessPiece['type'], string>> = {
   b: { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' },
 };
 
-export function ChessBoard({ state, mode, onMove }: ChessBoardProps) {
+export function ChessBoard({ state, mode, theme = 'basic', onMove }: ChessBoardProps) {
   const [selected, setSelected] = useState<ChessSquare | null>(null);
 
   const legalMoves = useMemo(() => {
@@ -55,16 +56,27 @@ export function ChessBoard({ state, mode, onMove }: ChessBoardProps) {
   };
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-2">
+    <div className="flex h-full w-full flex-col items-center justify-center gap-2 sm:gap-3">
       {state.status === 'check' ? (
-        <Badge variant="danger">XEQUE!</Badge>
+        <Badge variant="danger" className="px-3 py-1 text-xs">
+          XEQUE!
+        </Badge>
       ) : (
-        <Badge variant={state.turn === 'w' ? 'gold' : 'navy'}>
+        <Badge
+          variant={state.turn === 'w' ? 'gold' : 'navy'}
+          className="px-3 py-1 text-xs"
+        >
           Vez das {state.turn === 'w' ? 'Brancas' : 'Pretas'}
         </Badge>
       )}
 
-      <div className="mx-auto grid aspect-square w-full max-w-[min(92vw,calc(100dvh-12rem),620px)] grid-cols-8 overflow-hidden rounded-2xl border-2 border-[#D4A94F]/55 shadow-2xl">
+      <div
+        className={`mx-auto grid min-h-0 w-full max-h-[min(135vw,700px)] flex-1 max-w-[min(calc(100vw-40px),calc(100dvh-10.5rem),760px)] grid-cols-8 grid-rows-8 overflow-hidden rounded-2xl border-2 shadow-2xl ${
+          theme === '3d'
+            ? 'border-[#D4A94F]/70 shadow-[0_20px_40px_rgba(0,0,0,0.6),inset_0_0_0_2px_rgba(58,36,18,0.9)]'
+            : 'border-[#D4A94F]/55'
+        }`}
+      >
         {state.board.map((rowArr, r) =>
           rowArr.map((piece, c) => {
             const isLight = (r + c) % 2 === 0;
@@ -77,12 +89,16 @@ export function ChessBoard({ state, mode, onMove }: ChessBoardProps) {
                 type="button"
                 onClick={() => handleSquareClick(r, c)}
                 aria-label={`Casa ${'abcdefgh'[c]}${8 - r}`}
-                className={`relative flex aspect-square items-center justify-center text-[clamp(16px,3.6vw,38px)] transition ${
+                className={`relative flex h-full w-full items-center justify-center text-[clamp(28px,9vw,60px)] transition ${
                   isSelected
                     ? 'bg-[#D4A94F]/55'
-                    : isLight
-                      ? 'bg-[#1B3E7E]'
-                      : 'bg-[#0B1C42]'
+                    : theme === '3d'
+                      ? isLight
+                        ? 'bg-[#E9D3AC] shadow-[inset_0_1px_2px_rgba(255,255,255,0.45)]'
+                        : 'bg-[#7A4A22] shadow-[inset_0_2px_5px_rgba(0,0,0,0.35)]'
+                      : isLight
+                        ? 'bg-[#1B3E7E]'
+                        : 'bg-[#0B1C42]'
                 } hover:brightness-110`}
               >
                 {isTarget ? (

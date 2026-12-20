@@ -11,9 +11,13 @@ import {
   Trophy,
   WifiOff,
 } from 'lucide-react';
+import { CheckersBoard } from '@/components/games/CheckersBoard';
 import { ChessBoard } from '@/components/games/ChessBoard';
+import { Game3DTable } from '@/components/games/Game3DTable';
 import { DominoBoard } from '@/components/games/DominoBoard';
 import { DotsAndBoxesBoard } from '@/components/games/DotsAndBoxesBoard';
+import { GammonBoard } from '@/components/games/GammonBoard';
+import { LudoBoard } from '@/components/games/LudoBoard';
 import { TicTacToeBoard } from '@/components/games/TicTacToeBoard';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
@@ -26,6 +30,13 @@ import {
   type ChessMove,
   type ChessState,
 } from '@/games/chessEngine';
+import {
+  applyCheckersMove,
+  createInitialCheckersState,
+  pickAiCheckersMove,
+  type CheckersMove,
+  type CheckersState,
+} from '@/games/checkersEngine';
 import { parseAiDifficulty } from '@/games/difficulty';
 import {
   chooseAiDominoAction,
@@ -44,6 +55,23 @@ import {
   type DotsMove,
 } from '@/games/dotsAndBoxesEngine';
 import {
+  applyGammonMove,
+  chooseAiGammonMove,
+  createGammonMatch,
+  rollGammonDice,
+  type GammonMove,
+  type GammonState,
+} from '@/games/gammonEngine';
+import {
+  applyLudoMove,
+  chooseAiLudoMove,
+  createLudoMatch,
+  getLegalLudoMoves,
+  passLudoTurn,
+  rollLudoDice,
+  type LudoState,
+} from '@/games/ludoEngine';
+import {
   evaluateTicTacToe,
   pickBestTicTacToeMove,
   type TicTacToeMark,
@@ -57,7 +85,7 @@ import {
   type GameOfflineStats,
 } from '@/offline/offlineStorage';
 import { useApp } from '@/services/appContext';
-import { GAMES_CATALOG } from '@/services/demoData';
+import { GAMES_CATALOG, getTableTheme } from '@/services/demoData';
 
 function formatTime(s: number): string {
   const safe = Math.max(0, s);
@@ -72,9 +100,13 @@ export function GamePlayPage() {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user, addCoins, addXp, notify } = useApp();
+  const { user, addCoins, addXp, notify, equippedTableThemeId } = useApp();
 
   const game = GAMES_CATALOG.find((g) => g.slug === slug) || GAMES_CATALOG[0];
+
+  // A mesa 3D é o padrão do clube; temas comprados trocam só o acabamento
+  // da visão do jogador deste aparelho. Os outros jogadores usam o tema deles.
+  const tableTheme = getTableTheme(equippedTableThemeId);
 
   // Configuração escolhida na tela de opções do jogo (modo, jogadores e regras)
   const requestedMode: 'ai' | 'local' = searchParams.get('modo') === 'local' ? 'local' : 'ai';
@@ -109,6 +141,7 @@ export function GamePlayPage() {
   const tttMode = requestedMode;
   const dotsMode = requestedMode;
   const chessMode = requestedMode;
+  const checkersMode = requestedMode;
 
   // Tic-Tac-Toe state
   const [tttBoard, setTttBoard] = useState<TicTacToeMark[]>(Array(9).fill(null));
@@ -132,6 +165,19 @@ export function GamePlayPage() {
     return { w: secs, b: secs };
   });
 
+  // Checkers (Damas) state
+  const [checkersState, setCheckersState] = useState<CheckersState>(() =>
+    createInitialCheckersState()
+  );
+
+  // Ludo state
+  const [ludoState, setLudoState] = useState<LudoState>(() =>
+    createLudoMatch(requestedPlayers, requestedMode === 'local')
+  );
+
+  // Gammon (Gamão) state
+  const [gammonState, setGammonState] = useState<GammonState>(() => createGammonMatch());
+
   const aiTimeoutRef = useRef<number | null>(null);
   const recordedFinishRef = useRef(false);
 
@@ -141,7 +187,10 @@ export function GamePlayPage() {
     (game.slug === 'jogo-da-velha' && tttEval.winner !== null) ||
     (game.slug === 'pontos-e-quadrados' && dotsState.winner !== null) ||
     (game.slug === 'domino' && dominoState.winner !== null) ||
-    (game.slug === 'xadrez' && chessState.winner !== null);
+    (game.slug === 'xadrez' && chessState.winner !== null) ||
+    (game.slug === 'damas' && checkersState.winner !== null) ||
+    (game.slug === 'ludo' && ludoState.winner !== null) ||
+    (game.slug === 'gamao' && gammonState.winner !== null);
 
   // Load offline stats & check saved match on slug change
   useEffect(() => {
@@ -165,6 +214,18 @@ export function GamePlayPage() {
         setChessState(saved.state as unknown as ChessState);
         setSeconds(saved.elapsedSeconds);
         notify('Partida offline retomada', 'Posição de xadrez restaurada.', 'info');
+      } else if (game.slug === 'damas' && saved.state && 'board' in saved.state) {
+        setCheckersState(saved.state as unknown as CheckersState);
+        setSeconds(saved.elapsedSeconds);
+        notify('Partida offline retomada', 'Tabuleiro de damas restaurado.', 'info');
+      } else if (game.slug === 'ludo' && saved.state && 'players' in saved.state) {
+        setLudoState(saved.state as unknown as LudoState);
+        setSeconds(saved.elapsedSeconds);
+        notify('Partida offline retomada', 'Partida de Ludo restaurada.', 'info');
+      } else if (game.slug === 'gamao' && saved.state && 'off' in saved.state) {
+        setGammonState(saved.state as unknown as GammonState);
+        setSeconds(saved.elapsedSeconds);
+        notify('Partida offline retomada', 'Partida de Gamão restaurada.', 'info');
       }
     }
 
@@ -432,34 +493,228 @@ export function GamePlayPage() {
     setHistory(next.moveHistory);
   };
 
+  // ---------------- CHECKERS (DAMAS) ----------------
+  const resetCheckers = () => {
+    if (aiTimeoutRef.current) window.clearTimeout(aiTimeoutRef.current);
+    setCheckersState(createInitialCheckersState());
+    setSeconds(0);
+    setHistory([]);
+    clearOfflineMatch('damas');
+    recordedFinishRef.current = false;
+    setResultModal({ open: false, title: '', summary: '' });
+  };
+
+  useEffect(() => {
+    if (game.slug !== 'damas') return;
+    if (checkersState.winner !== null) {
+      handleMatchConcluded(
+        checkersState.winner === 'ivory'
+          ? 'win'
+          : checkersState.winner === 'DRAW'
+            ? 'draw'
+            : 'loss',
+        checkersState.winner === 'ivory'
+          ? 'Vitória nas Damas!'
+          : checkersState.winner === 'DRAW'
+            ? 'Empate nas Damas'
+            : 'IA venceu nas Damas',
+        'Partida concluída e registrada nas estatísticas offline.'
+      );
+      return;
+    }
+
+    if (checkersMode === 'ai' && checkersState.turn === 'dark') {
+      aiTimeoutRef.current = window.setTimeout(() => {
+        const move = pickAiCheckersMove(checkersState, aiDifficulty);
+        if (!move) return;
+        const next = applyCheckersMove(checkersState, move);
+        setCheckersState(next);
+        setHistory(next.moveHistory);
+      }, 360);
+    }
+  }, [game.slug, checkersState, checkersMode]);
+
+  const handleCheckersMove = (move: CheckersMove) => {
+    const next = applyCheckersMove(checkersState, move);
+    setCheckersState(next);
+    setHistory(next.moveHistory);
+  };
+
+  // ---------------- LUDO ----------------
+  const resetLudo = () => {
+    if (aiTimeoutRef.current) window.clearTimeout(aiTimeoutRef.current);
+    setLudoState(createLudoMatch(ludoState.players.length, requestedMode === 'local'));
+    setSeconds(0);
+    setHistory([]);
+    clearOfflineMatch('ludo');
+    recordedFinishRef.current = false;
+    setResultModal({ open: false, title: '', summary: '' });
+  };
+
+  useEffect(() => {
+    if (game.slug !== 'ludo') return;
+    if (ludoState.winner !== null) {
+      handleMatchConcluded(
+        ludoState.winner === 0 ? 'win' : 'loss',
+        ludoState.winner === 0
+          ? 'Você venceu no Ludo!'
+          : `${ludoState.players[ludoState.winner]?.name ?? 'IA'} venceu o Ludo`,
+        'Partida concluída e registrada nas estatísticas offline.'
+      );
+      return;
+    }
+
+    const current = ludoState.players[ludoState.turn];
+    if (!current || current.isHuman) return;
+
+    if (ludoState.dice === null) {
+      aiTimeoutRef.current = window.setTimeout(() => {
+        setLudoState((prev) => rollLudoDice(prev));
+      }, 500);
+      return;
+    }
+
+    const moves = getLegalLudoMoves(ludoState);
+    if (moves.length === 0) {
+      aiTimeoutRef.current = window.setTimeout(() => {
+        setLudoState((prev) => passLudoTurn(prev));
+      }, 600);
+      return;
+    }
+
+    aiTimeoutRef.current = window.setTimeout(() => {
+      const move = chooseAiLudoMove(ludoState, aiDifficulty);
+      if (move) setLudoState(applyLudoMove(ludoState, move.tokenIndex));
+    }, 650);
+  }, [game.slug, ludoState]);
+
+  const handleLudoRoll = () => setLudoState((prev) => rollLudoDice(prev));
+  const handleLudoMove = (tokenIndex: number) =>
+    setLudoState((prev) => applyLudoMove(prev, tokenIndex));
+  const handleLudoPass = () => setLudoState((prev) => passLudoTurn(prev));
+
+  // ---------------- GAMÃO ----------------
+  const resetGammon = () => {
+    if (aiTimeoutRef.current) window.clearTimeout(aiTimeoutRef.current);
+    setGammonState(createGammonMatch());
+    setSeconds(0);
+    setHistory([]);
+    clearOfflineMatch('gamao');
+    recordedFinishRef.current = false;
+    setResultModal({ open: false, title: '', summary: '' });
+  };
+
+  useEffect(() => {
+    if (game.slug !== 'gamao') return;
+    if (gammonState.winner !== null) {
+      handleMatchConcluded(
+        gammonState.winner === 'ivory' ? 'win' : 'loss',
+        gammonState.winner === 'ivory' ? 'Você venceu no Gamão!' : 'IA venceu no Gamão',
+        'Partida concluída e registrada nas estatísticas offline.'
+      );
+      return;
+    }
+
+    if (requestedMode !== 'ai' || gammonState.turn !== 'dark') return;
+
+    if (gammonState.dice.length === 0) {
+      aiTimeoutRef.current = window.setTimeout(() => {
+        setGammonState((prev) => rollGammonDice(prev));
+      }, 500);
+      return;
+    }
+
+    aiTimeoutRef.current = window.setTimeout(() => {
+      const move = chooseAiGammonMove(gammonState, aiDifficulty);
+      if (move) setGammonState(applyGammonMove(gammonState, move));
+    }, 650);
+  }, [game.slug, gammonState]);
+
+  const handleGammonRoll = () => setGammonState((prev) => rollGammonDice(prev));
+  const handleGammonMove = (move: GammonMove) =>
+    setGammonState((prev) => applyGammonMove(prev, move));
+
   const handleSaveOffline = () => {
     if (game.slug === 'domino')
       saveOfflineMatch('domino', `ai-${dominoState.seats.length}p`, seconds, dominoState);
     else if (game.slug === 'pontos-e-quadrados')
       saveOfflineMatch('pontos-e-quadrados', dotsMode, seconds, dotsState);
     else if (game.slug === 'xadrez') saveOfflineMatch('xadrez', chessMode, seconds, chessState);
+    else if (game.slug === 'damas') saveOfflineMatch('damas', checkersMode, seconds, checkersState);
+    else if (game.slug === 'ludo') saveOfflineMatch('ludo', requestedMode, seconds, ludoState);
+    else if (game.slug === 'gamao') saveOfflineMatch('gamao', requestedMode, seconds, gammonState);
     notify('Progresso salvo localmente', 'Você poderá retomar esta partida mesmo sem internet.', 'success');
   };
 
   const renderScoreBanner = () => {
     if (game.slug === 'pontos-e-quadrados') {
+      const playerTurn = dotsState.turn === 1 && dotsState.winner === null;
+      const rivalName = dotsMode === 'ai' ? 'IA Starker' : 'Jogador 2';
+      const rivalTurn = dotsState.turn === 2 && dotsState.winner === null;
       return (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#A9B4C7]/15 bg-[#0A183D]/70 p-3.5">
-          <div className="flex items-center gap-2.5">
+        <div className="mx-auto grid w-full max-w-[min(calc(100vw-8px),calc(100dvh-8.5rem),820px)] grid-cols-2 gap-2">
+          <div
+            className={`flex min-w-0 items-center gap-2 rounded-xl border px-2 py-1.5 transition-colors sm:px-2.5 ${
+              playerTurn
+                ? 'border-[#D4A94F]/70 bg-[#D4A94F]/10'
+                : 'border-[#A9B4C7]/15 bg-[#0A183D]/70'
+            }`}
+          >
             <Avatar name={user.name} size="sm" online premiumFrame />
-            <div>
-              <p className="text-xs font-bold text-white">{user.name}</p>
-              <p className="text-[11px] text-[#F5D37A]">Quadrados: {dotsState.scores.p1}</p>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[11px] font-bold text-white">{user.name}</p>
+              <p className="text-[10px] text-[#A9B4C7]">
+                {playerTurn ? (
+                  <span className="font-semibold text-[#F5D37A]">Sua vez</span>
+                ) : (
+                  'Você'
+                )}
+              </p>
             </div>
+            <span
+              className={`flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg border font-display text-base font-extrabold tabular-nums ${
+                playerTurn
+                  ? 'border-[#D4A94F]/60 bg-[#D4A94F]/15 text-[#F5D37A]'
+                  : 'border-[#A9B4C7]/15 bg-[#0F2A5A]/70 text-white'
+              }`}
+            >
+              {dotsState.scores.p1}
+            </span>
           </div>
-          <Badge variant={dotsState.turn === 1 ? 'gold' : 'success'}>
-            Turno: {dotsState.turn === 1 ? user.name : dotsMode === 'ai' ? 'IA Starker' : 'Jogador 2'}
-          </Badge>
-          <div className="text-right">
-            <p className="text-xs font-bold text-white">
-              {dotsMode === 'ai' ? 'IA Starker' : 'Jogador 2'}
-            </p>
-            <p className="text-[11px] text-[#4ADE80]">Quadrados: {dotsState.scores.p2}</p>
+          <div
+            className={`flex min-w-0 items-center justify-end gap-2 rounded-xl border px-2 py-1.5 text-right transition-colors sm:px-2.5 ${
+              rivalTurn
+                ? 'border-[#38BDF8]/60 bg-[#38BDF8]/10'
+                : 'border-[#A9B4C7]/15 bg-[#0A183D]/70'
+            }`}
+          >
+            <span
+              className={`flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg border font-display text-base font-extrabold tabular-nums ${
+                rivalTurn
+                  ? 'border-[#38BDF8]/60 bg-[#38BDF8]/15 text-[#38BDF8]'
+                  : 'border-[#A9B4C7]/15 bg-[#0F2A5A]/70 text-white'
+              }`}
+            >
+              {dotsState.scores.p2}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[11px] font-bold text-white">{rivalName}</p>
+              <p className="text-[10px] text-[#A9B4C7]">
+                {rivalTurn ? (
+                  <span className="font-semibold text-[#38BDF8]">
+                    {dotsMode === 'ai' ? 'Vez da IA' : 'Vez do rival'}
+                  </span>
+                ) : (
+                  'Rival'
+                )}
+              </p>
+            </div>
+            <Avatar
+              name={rivalName}
+              size="sm"
+              online={rivalTurn}
+              colorSeed="from-[#0F2A5A] to-[#081331]"
+            />
           </div>
         </div>
       );
@@ -467,7 +722,7 @@ export function GamePlayPage() {
 
     if (game.slug === 'domino') {
       return (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#A9B4C7]/15 bg-[#0A183D]/70 p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#A9B4C7]/15 bg-[#0A183D]/70 px-2.5 py-2 sm:gap-3 sm:p-3.5">
           <div className="flex items-center gap-2.5">
             <Avatar name={user.name} size="sm" online premiumFrame />
             <div>
@@ -494,41 +749,126 @@ export function GamePlayPage() {
       );
     }
 
-    if (game.slug === 'xadrez') {
+    if (game.slug === 'damas') {
+      const rivalName = checkersMode === 'ai' ? 'IA Starker' : 'Jogador 2';
       return (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#A9B4C7]/15 bg-[#0A183D]/70 p-3.5">
-          <div className="flex items-center gap-2.5">
+        <div className="grid grid-cols-2 gap-2">
+          <div
+            className={`flex min-w-0 items-center gap-2 rounded-xl border px-2.5 py-2 transition-colors ${
+              checkersState.turn === 'ivory'
+                ? 'border-[#D4A94F]/60 bg-[#D4A94F]/10'
+                : 'border-[#A9B4C7]/15 bg-[#0A183D]/70'
+            }`}
+          >
             <Avatar name={user.name} size="sm" online premiumFrame />
-            <div>
-              <p className="text-xs font-bold text-white">Brancas ({user.name})</p>
-              <p className="text-[11px] text-[#F5D37A]">Relógio: {formatTime(chessTimers.w)}</p>
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-bold text-white">{user.name}</p>
+              <p className="text-[10px] text-[#A9B4C7]">Marfim</p>
             </div>
           </div>
-          <Badge variant={chessState.turn === 'w' ? 'gold' : 'navy'}>
-            Turno: {chessState.turn === 'w' ? 'Brancas' : 'Pretas'}
-          </Badge>
-          <div className="text-right">
-            <p className="text-xs font-bold text-white">
-              Pretas ({chessMode === 'ai' ? 'IA Starker' : 'Jogador 2'})
-            </p>
-            <p className="text-[11px] text-[#A9B4C7]">Relógio: {formatTime(chessTimers.b)}</p>
+          <div
+            className={`flex min-w-0 items-center justify-end gap-2 rounded-xl border px-2.5 py-2 text-right transition-colors ${
+              checkersState.turn === 'dark'
+                ? 'border-[#D4A94F]/60 bg-[#D4A94F]/10'
+                : 'border-[#A9B4C7]/15 bg-[#0A183D]/70'
+            }`}
+          >
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-bold text-white">{rivalName}</p>
+              <p className="text-[10px] text-[#A9B4C7]">Preto</p>
+            </div>
+            <Avatar
+              name={rivalName}
+              size="sm"
+              colorSeed="from-[#0F2A5A] to-[#081331]"
+            />
+          </div>
+        </div>
+      );
+    }
+
+    if (game.slug === 'xadrez') {
+      const rivalName = chessMode === 'ai' ? 'IA Starker' : 'Jogador 2';
+      return (
+        <div className="grid grid-cols-2 gap-2">
+          <div
+            className={`flex min-w-0 items-center gap-2 rounded-xl border px-2.5 py-2 transition-colors ${
+              chessState.turn === 'w'
+                ? 'border-[#D4A94F]/60 bg-[#D4A94F]/10'
+                : 'border-[#A9B4C7]/15 bg-[#0A183D]/70'
+            }`}
+          >
+            <Avatar name={user.name} size="sm" online premiumFrame />
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-bold text-white">{user.name}</p>
+              <p className="text-[10px] text-[#A9B4C7]">
+                Brancas ·{' '}
+                <span
+                  className={`font-display text-xs font-extrabold tabular-nums ${
+                    chessState.turn === 'w' ? 'text-[#F5D37A]' : 'text-[#A9B4C7]'
+                  }`}
+                >
+                  {formatTime(chessTimers.w)}
+                </span>
+              </p>
+            </div>
+          </div>
+          <div
+            className={`flex min-w-0 items-center justify-end gap-2 rounded-xl border px-2.5 py-2 text-right transition-colors ${
+              chessState.turn === 'b'
+                ? 'border-[#D4A94F]/60 bg-[#D4A94F]/10'
+                : 'border-[#A9B4C7]/15 bg-[#0A183D]/70'
+            }`}
+          >
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-bold text-white">{rivalName}</p>
+              <p className="text-[10px] text-[#A9B4C7]">
+                Pretas ·{' '}
+                <span
+                  className={`font-display text-xs font-extrabold tabular-nums ${
+                    chessState.turn === 'b' ? 'text-[#F5D37A]' : 'text-[#A9B4C7]'
+                  }`}
+                >
+                  {formatTime(chessTimers.b)}
+                </span>
+              </p>
+            </div>
+            <Avatar
+              name={rivalName}
+              size="sm"
+              colorSeed="from-[#0F2A5A] to-[#081331]"
+            />
           </div>
         </div>
       );
     }
 
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#A9B4C7]/15 bg-[#0A183D]/70 p-3.5">
-        <div className="flex items-center gap-2.5">
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-[#A9B4C7]/15 bg-[#0A183D]/70 px-3 py-2">
+        <div className="flex min-w-0 items-center gap-2">
           <Avatar name={user.name} size="sm" online premiumFrame />
-          <p className="text-xs font-bold text-white">{user.name} (X)</p>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-bold text-white">{user.name} (X)</p>
+            <p className="text-[10px] text-[#A9B4C7]">
+              {tttTurn === 'X' ? 'Sua vez' : 'Aguardando'}
+            </p>
+          </div>
         </div>
-        <Badge variant={tttTurn === 'X' ? 'gold' : 'navy'}>
-          Turno: {tttTurn === 'X' ? user.name : tttMode === 'ai' ? 'IA Starker' : 'Jogador 2'}
-        </Badge>
-        <p className="text-xs font-bold text-white">
-          {tttMode === 'ai' ? 'IA Starker (O)' : 'Jogador 2 (O)'}
-        </p>
+        <div className="flex min-w-0 items-center gap-2 text-right">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-bold text-white">
+              {tttMode === 'ai' ? 'IA Starker' : 'Jogador 2'} (O)
+            </p>
+            <p className="text-[10px] text-[#A9B4C7]">
+              {tttTurn === 'O' ? 'Vez do rival' : 'Rival'}
+            </p>
+          </div>
+          <Avatar
+            name={tttMode === 'ai' ? 'IA Starker' : 'Jogador 2'}
+            size="sm"
+            colorSeed="from-[#0F2A5A] to-[#081331]"
+          />
+        </div>
       </div>
     );
   };
@@ -536,25 +876,30 @@ export function GamePlayPage() {
   return (
     <div className="flex h-dvh w-full flex-col bg-[#050D24] text-white overflow-hidden select-none">
       {/* HUD Top Bar — Estilo Jogo Mobile Nativo */}
-      <header className="flex h-14 sm:h-16 shrink-0 items-center justify-between border-b border-[#A9B4C7]/15 bg-[#081331]/95 px-3 sm:px-6 backdrop-blur-md z-20">
+      <header className="flex h-12 sm:h-16 shrink-0 items-center justify-between border-b border-[#A9B4C7]/15 bg-[#081331]/95 px-2 sm:px-6 backdrop-blur-md z-20">
         <div className="flex items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={() => setExitConfirmOpen(true)}
-            className="flex items-center gap-1.5 rounded-xl border border-[#A9B4C7]/20 bg-[#0F2A5A]/80 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:border-[#D4A94F] hover:bg-[#0F2A5A]"
+            className="flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-xl border border-[#A9B4C7]/20 bg-[#0F2A5A]/80 px-2.5 text-xs font-semibold text-white transition hover:border-[#D4A94F] hover:bg-[#0F2A5A] sm:px-3"
             title="Sair do jogo"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-5 w-5" />
             <span className="hidden sm:inline">Sair</span>
           </button>
 
           <div className="flex items-center gap-2">
-            <h1 className="font-display text-sm sm:text-base font-extrabold text-white">
+            <h1 className="font-display text-sm sm:text-base font-extrabold text-white whitespace-nowrap">
               {game.name}
             </h1>
-            <Badge variant="gold" icon={<WifiOff className="h-3 w-3" />}>
-              Offline
-            </Badge>
+            <span className="hidden min-[390px]:inline-flex">
+              <Badge variant="gold" icon={<WifiOff className="h-3 w-3" />}>
+                Offline
+              </Badge>
+            </span>
+            <span className="hidden md:inline-flex">
+              <Badge variant="gold">Mesa 3D</Badge>
+            </span>
           </div>
         </div>
 
@@ -572,9 +917,9 @@ export function GamePlayPage() {
               type="button"
               onClick={handleSaveOffline}
               title="Salvar partida localmente"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#A9B4C7]/20 bg-[#0F2A5A]/80 text-[#F5D37A] transition hover:border-[#D4A94F]"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#A9B4C7]/20 bg-[#0F2A5A]/80 text-[#F5D37A] transition hover:border-[#D4A94F]"
             >
-              <Save className="h-4 w-4" />
+              <Save className="h-5 w-5" />
             </button>
           ) : null}
 
@@ -582,25 +927,26 @@ export function GamePlayPage() {
             type="button"
             onClick={() => setMenuOpen(true)}
             title="Menu e Opções da partida"
-            className="flex items-center gap-1.5 rounded-xl border border-[#A9B4C7]/20 bg-[#0F2A5A]/80 px-3 py-1.5 text-xs font-semibold text-white transition hover:border-[#D4A94F]"
+            className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#A9B4C7]/20 bg-[#0F2A5A]/80 px-3 text-xs font-semibold text-white transition hover:border-[#D4A94F]"
           >
-            <Settings2 className="h-4 w-4 text-[#F5D37A]" />
+            <Settings2 className="h-5 w-5 text-[#F5D37A]" />
             <span className="hidden sm:inline">Opções</span>
           </button>
         </div>
       </header>
 
       {/* Main Arena — Ocupa 100% da tela útil sem rolagem */}
-      <main className="flex-1 w-full h-[calc(100dvh-3.5rem)] overflow-hidden p-1.5 sm:p-3 flex flex-col items-center justify-center max-w-6xl mx-auto">
+      <main className="flex-1 min-h-0 w-full overflow-hidden p-0 sm:p-3 flex flex-col items-center justify-center max-w-none sm:max-w-6xl mx-auto">
         {/* Score Banner HUD (apenas para jogos que precisam dele, Domino tem mesa completa nativa) */}
-        {game.slug !== 'domino' ? (
-          <div className="w-full mb-3 shrink-0">
+        {game.slug !== 'domino' && game.slug !== 'ludo' && game.slug !== 'gamao' ? (
+          <div className="w-full mb-1 shrink-0 px-1.5 sm:px-0 sm:mb-3">
             {renderScoreBanner()}
           </div>
         ) : null}
 
         {/* Game Board Real Estate */}
-        <div className="w-full h-full flex-1 flex flex-col items-center justify-center overflow-hidden">
+        <div className="w-full flex-1 min-h-0 flex flex-col items-center justify-center overflow-hidden">
+          <Game3DTable variant={tableTheme.variant}>
           {game.slug === 'jogo-da-velha' ? (
             <TicTacToeBoard
               key={boardResetKey}
@@ -608,10 +954,15 @@ export function GamePlayPage() {
               mode={tttMode}
               variant={tttVariant}
               difficulty={aiDifficulty}
+              theme="3d"
               onCellClick={handleTttCell}
             />
           ) : game.slug === 'pontos-e-quadrados' ? (
-            <DotsAndBoxesBoard state={dotsState} onMove={handleDotsMove} />
+            <DotsAndBoxesBoard
+              state={dotsState}
+              onMove={handleDotsMove}
+              theme="3d"
+            />
           ) : game.slug === 'domino' ? (
             <DominoBoard
               state={dominoState}
@@ -631,8 +982,33 @@ export function GamePlayPage() {
                 setHistory((prev) => ['Você passou a vez', ...prev]);
               }}
             />
+          ) : game.slug === 'damas' ? (
+            <CheckersBoard
+              state={checkersState}
+              mode={checkersMode}
+              onMove={handleCheckersMove}
+            />
+          ) : game.slug === 'ludo' ? (
+            <LudoBoard
+              state={ludoState}
+              onRoll={handleLudoRoll}
+              onMove={handleLudoMove}
+              onPass={handleLudoPass}
+            />
+          ) : game.slug === 'gamao' ? (
+            <GammonBoard
+              state={gammonState}
+              localMode={requestedMode === 'local'}
+              onRoll={handleGammonRoll}
+              onMove={handleGammonMove}
+            />
           ) : game.slug === 'xadrez' ? (
-            <ChessBoard state={chessState} mode={chessMode} onMove={handleChessMove} />
+            <ChessBoard
+              state={chessState}
+              mode={chessMode}
+              theme="3d"
+              onMove={handleChessMove}
+            />
           ) : (
             <div className="rounded-2xl border border-[#D4A94F]/30 bg-[#0A183D]/80 p-8 text-center max-w-md mx-auto">
               <Trophy className="mx-auto h-10 w-10 text-[#D4A94F]" />
@@ -644,6 +1020,7 @@ export function GamePlayPage() {
               </p>
             </div>
           )}
+          </Game3DTable>
         </div>
       </main>
 
@@ -697,6 +1074,9 @@ export function GamePlayPage() {
                   else if (game.slug === 'pontos-e-quadrados') resetDots();
                   else if (game.slug === 'domino') resetDomino();
                   else if (game.slug === 'xadrez') resetChess();
+                  else if (game.slug === 'damas') resetCheckers();
+                  else if (game.slug === 'ludo') resetLudo();
+                  else if (game.slug === 'gamao') resetGammon();
                 }}
               >
                 Reiniciar esta partida
@@ -808,6 +1188,9 @@ export function GamePlayPage() {
                 else if (game.slug === 'pontos-e-quadrados') resetDots();
                 else if (game.slug === 'domino') resetDomino(dominoState.targetScore, true);
                 else if (game.slug === 'xadrez') resetChess();
+                else if (game.slug === 'damas') resetCheckers();
+                else if (game.slug === 'ludo') resetLudo();
+                else if (game.slug === 'gamao') resetGammon();
               }}
             >
               {game.slug === 'domino' ? 'Próxima rodada' : 'Jogar novamente'}

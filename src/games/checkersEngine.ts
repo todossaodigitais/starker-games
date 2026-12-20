@@ -1,3 +1,5 @@
+import { pickRandom, type AiDifficulty } from './difficulty.ts';
+
 export type CheckersColor = 'ivory' | 'dark';
 
 export interface CheckersPiece {
@@ -263,9 +265,16 @@ export function applyCheckersMove(state: CheckersState, move: CheckersMove): Che
   return nextBase;
 }
 
-export function pickAiCheckersMove(state: CheckersState): CheckersMove | null {
+export function pickAiCheckersMove(
+  state: CheckersState,
+  difficulty: AiDifficulty = 'medio'
+): CheckersMove | null {
   const legal = getLegalCheckersMoves(state, state.turn);
   if (legal.length === 0) return null;
+
+  if (difficulty === 'facil') {
+    return pickRandom(legal);
+  }
 
   let best = legal[0];
   let bestScore = -Infinity;
@@ -283,7 +292,23 @@ export function pickAiCheckersMove(state: CheckersState): CheckersMove | null {
     const oppMoves = getLegalCheckersMoves(next, next.turn);
     const maxOppCap = oppMoves.reduce((mx, m) => Math.max(mx, m.captures.length), 0);
     score -= maxOppCap * 100;
-    score += Math.random() * 5;
+
+    if (difficulty === 'avancado') {
+      // Olha a melhor resposta do adversário e o material que sobra.
+      let worstMaterial = Infinity;
+      for (const reply of oppMoves) {
+        const afterReply = applyCheckersMove(next, reply);
+        const counts = countCheckersPieces(afterReply.board);
+        const material =
+          state.turn === 'ivory'
+            ? counts.ivory - counts.dark
+            : counts.dark - counts.ivory;
+        worstMaterial = Math.min(worstMaterial, material);
+      }
+      score += (worstMaterial === Infinity ? 0 : worstMaterial) * 10;
+    } else {
+      score += Math.random() * 5;
+    }
 
     if (score > bestScore) {
       bestScore = score;

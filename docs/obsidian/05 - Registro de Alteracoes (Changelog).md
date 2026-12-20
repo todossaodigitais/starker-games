@@ -12,6 +12,237 @@ Voltar ao [[00 - Painel STARKER GAMES]] | Ver [[04 - Plano de Etapas e Checklist
 
 ---
 
+## [2026-12-20] Sessão 18 — Damas, Ludo e Gamão Habilitados no Tabuleiro Clássico
+
+### O que foi feito
+- **Damas jogável:**
+  - `CheckersBoard` simplificado (sem trocas de regra durante a partida) com tabuleiro de madeira 3D, contagem de peças e captura obrigatória.
+  - `pickAiCheckersMove` ganhou níveis: Fácil (aleatório), Médio (heurístico atual) e Avançado (avalia a resposta do adversário e o material restante).
+  - Integrada ao `GamePlayPage` com IA, modo local, placar, salvar/retomar e resultado; status **Disponível** no catálogo e na coleção.
+- **Ludo jogável (novo):**
+  - `src/games/ludoEngine.ts`: pista de 52 casas, base, reta final, chegada, dados, captura, casas seguras, turno extra para 6/captura/chegada e vitória com 4 peças em casa.
+  - 2 a 4 jogadores (contra IA ou local), com IA Fácil/Médio/Avançado.
+  - `src/components/games/LudoBoard.tsx`: tabuleiro circular com pista, retas finais coloridas, bases, peças numeradas, dado e indicação de turno.
+- **Gamão jogável (novo):**
+  - `src/games/gammonEngine.ts`: 24 casas, barra, captura, retirada de peças, dados (incluindo dupla com 4 lances), passagem automática sem jogadas e vitória com 15 peças retiradas.
+  - IA com níveis e modo local.
+  - `src/components/games/GammonBoard.tsx`: tabuleiro de madeira com triângulos, peças empilhadas, barra central, dados, contagem de peças fora e seleção de destinos.
+- **Testes:** 4 casos para Ludo e 5 para Gamão adicionados; **34 testes passando**.
+
+### Arquivos alterados
+- `src/games/ludoEngine.ts` (novo)
+- `src/games/gammonEngine.ts` (novo)
+- `src/components/games/LudoBoard.tsx` (novo)
+- `src/components/games/GammonBoard.tsx` (novo)
+- `src/components/games/CheckersBoard.tsx`
+- `src/games/checkersEngine.ts`
+- `src/pages/GamePlayPage.tsx`
+- `src/services/demoData.ts`
+- `tests/games/ludo.test.ts` (novo)
+- `tests/games/gammon.test.ts` (novo)
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/04 - Plano de Etapas e Checklist.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm run typecheck` — 0 erros de TypeScript.
+- `npm test` — 34 testes passando, 0 falhas.
+- `npm run build` — build de produção concluído com sucesso.
+- `npm run sync:obsidian` — notas sincronizadas com o Vault.
+
+### Próximo passo recomendado
+- Testar cada jogo no navegador (2 e 4 jogadores no Ludo) e ajustar o visual dos tabuleiros em telas pequenas.
+
+---
+
+## [2026-12-20] Sessão 17 — Mesa 3D Padrão e Temas Cosméticos Comprados por Jogador
+
+### O que foi feito
+- **O 3D agora é o padrão do clube:** `Game3DTable` aplica sempre a moldura de mesa com perspectiva, profundidade e bordas iluminadas ao redor do tabuleiro, com acabamento Clássico 3D (madeira nobre + ouro). Não é preciso comprar nada para jogar em 3D.
+- **A loja vende temas alternativos de mesa** (`TABLE_THEMES` em `src/services/demoData.ts`), comprados com moedas virtuais:
+  - Mesa Imperial Ouro & Ébano (Lendário, 900)
+  - Mesa de Mármore Nobre (Épico, 800)
+  - Mesa Esmeralda do Clube (Épico, 700)
+  - Mesa Neon Arena (Épico, 650)
+- **Posse por jogador:** moedas, inventário e tema equipado são persistidos em `localStorage` (`starker_player_profile_v2`). Quem comprou mantém o item entre sessões.
+- **Só na visão de quem comprou:** o tema é lido do perfil local e aplicado apenas na tela do jogador dono do aparelho. Outros participantes continuam com o tema deles (não há transmissão de cosméticos entre jogadores).
+- **Acabamentos 3D nos tabuleiros:** casas de Xadrez em madeira clara/escura, casas em relevo no Jogo da Velha e mesa de madeira escura em Pontos e Quadrados.
+- Badge "Mesa 3D" no HUD das partidas.
+
+### Limitações desta etapa
+- A pegada 3D é feita com CSS/HTML (madeira, perspectiva, brilhos e sombras), não com modelos 3D reais. Peças modeladas como nas referências exigiriam um motor 3D (ex.: Three.js) e assets próprios.
+- Como não existe backend multiplayer real, a separação por jogador é garantida localmente: temas não são enviados em salas.
+
+### Arquivos alterados
+- `src/services/demoData.ts`
+- `src/services/appContext.tsx`
+- `src/store/StarkerStorePage.tsx`
+- `src/components/games/Game3DTable.tsx` (novo)
+- `src/components/games/ChessBoard.tsx`
+- `src/components/games/TicTacToeBoard.tsx`
+- `src/components/games/DotsAndBoxesBoard.tsx`
+- `src/pages/GamePlayPage.tsx`
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/04 - Plano de Etapas e Checklist.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm run typecheck` — 0 erros de TypeScript.
+- `npm test` — 25 testes passando, 0 falhas.
+- `npm run build` — build de produção concluído com sucesso.
+- `npm run sync:obsidian` — notas sincronizadas com o Vault.
+
+### Próximo passo recomendado
+- Testar o fluxo completo no navegador: comprar uma mesa na Loja → equipar em Meu Inventário → jogar o jogo correspondente → recarregar e confirmar a persistência.
+
+---
+
+## [2026-12-20] Sessão 16 — Corrente de Dominó em Formato de Cobrinha
+
+### O que foi feito
+- **Corrente em cobrinha conectada (`src/components/games/DominoBoard.tsx`):** as pedras jogadas formam fileiras que **alternam a direção**, ligadas por **pedras de curva** (a primeira pedra de cada fileira seguinte vira a conexão vertical entre a fileira de cima e a de baixo), como no modelo clássico de dominó. As pedras nunca se desconectam.
+- Nas fileiras invertidas as pedras são **espelhadas** para o encaixe continuar apontando para o lado correto do caminho; dobraduras (carroças) ficam perpendiculares à direção da fileira.
+- A **quantidade de pedras por fileira** é calculada em tempo real pela largura disponível (`ResizeObserver`), considerando o tamanho dos pips que encolhe conforme a corrente cresce (xs/sm/md).
+- As **pontas reais** da corrente (início e fim) continuam destacadas em dourado; a área permite rolagem vertical quando a mesa enche, sem esconder pedras.
+- Mudança feita sobre a versão mais recente da mesa (assentos ao redor, pips dinâmicos), preservando o trabalho existente.
+
+### Arquivos alterados
+- `src/components/games/DominoBoard.tsx`
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm run typecheck` — 0 erros de TypeScript.
+- `npm test` — 25 testes passando, 0 falhas.
+- `npm run build` — build de produção concluído com sucesso.
+- `npm run sync:obsidian` — notas sincronizadas com o Vault.
+
+### Próximo passo recomendado
+- Testar a mesa no Android real com correntes longas (4 jogadores) para confirmar a leitura da cobrinha em telas pequenas.
+
+---
+
+## [2026-12-20] Sessão 15 — Pontos e Quadrados em Tela Cheia com Placar Compacto e Linhas Mais Fáceis de Tocar
+
+### O que foi feito
+- **Tabuleiro maior (`src/components/games/DotsAndBoxesBoard.tsx`):**
+  - Largura máxima passou de `min(92vw, 640px)` para `min(calc(100vw-8px), calc(100dvh-8.5rem), 820px)`, ocupando praticamente toda a largura do celular (ex.: 352px em tela de 360px e 382px em tela de 390px).
+  - Paddings e bordas reduzidos no mobile para dar mais área ao grid.
+- **Jogabilidade mais prática (`src/components/games/DotsAndBoxesBoard.tsx`):**
+  - Cada linha agora tem uma barra visual interna com área de toque invisível ampliada (pseudo-elemento), facilitando tocar com o dedo sem aumentar o espaçamento do grid.
+  - Dots com brilho dourado mais evidente; hover/active nas linhas livres em dourado.
+  - Caixas livres com textura xadrez sutil (`#0F2A5A`) para facilitar leitura do tabuleiro; caixas conquistadas com borda, gradiente e texto na cor do dono (dourado J1 / azul J2).
+- **Placar compacto em dois cards (`src/pages/GamePlayPage.tsx`):**
+  - Substituído o banner alto de uma linha + selo de turno por dois cards lado a lado (Você × Rival), com avatar, nome, placar em destaque, destaque dourado/azul no jogador da vez e textos "Sua vez", "Vez da IA" ou "Rival".
+  - Placar limitado à mesma largura máxima do tabuleiro, alinhado a ele também no desktop.
+  - Liberou espaço vertical para o tabuleiro e eliminou a quebra de linha do banner em telas estreitas.
+
+### Arquivos alterados
+- `src/components/games/DotsAndBoxesBoard.tsx`
+- `src/pages/GamePlayPage.tsx`
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm test` — 25 testes passando, 0 falhas.
+- `npm run build` — build de produção concluído com sucesso.
+- Inspeção visual no navegador em 360×800, 390×844 e 1280×800, com grades 3×3, 4×4 e 6×6, incluindo lances e caixas conquistadas; sem overflow de página.
+
+### Próximo passo recomendado
+- Validar no aparelho Android via Capacitor/IP local e, quando o usuário autorizar, commitar e enviar as alterações ao GitHub.
+
+---
+
+## [2026-12-20] Sessão 14 — Dominó em Tela Cheia, Assentos ao Redor da Mesa e Correção de Pedras Sumindo no Android
+
+### O que foi feito
+- **Assentos radiais no Dominó (`src/components/games/DominoBoard.tsx`):**
+  - O jogador humano fica na base; os oponentes são posicionados ao redor da mesa: com 2 jogadores, 1 no topo; com 3, esquerda + topo; com 4, esquerda + topo + direita.
+  - Cada assento exibe avatar, nome curto, pontos, quantidade de pedras na mão e destaque dourado "Vez" para o jogador da rodada.
+- **Correção da corrente que sumia no Android (`src/components/games/DominoBoard.tsx`):**
+  - Removida a rolagem horizontal com `justify-center` que empurrava as pedras para fora da tela quando a corrente crescia.
+  - A corrente agora usa `flex-wrap` com quebra de linha e pips adaptativos (`md` até 9 pedras, `sm` até 18, `xs` acima de 18), com rolagem vertical interna apenas como salvaguarda.
+  - Validado com corrente cheia de 24 e 28 pedras em viewport mobile: todas as pedras permanecem visíveis, sem overflow horizontal nem vertical da página.
+- **Aproveitamento de tela e peças maiores (`src/components/games/DominoBoard.tsx`):**
+  - Tabuleiro ocupa 100% da área útil reduzindo bordas/paddings no mobile.
+  - Mão do jogador com pips maiores (`lg`: 32px no celular / 40px no desktop), quebrando linha se a mão crescer.
+  - Botão do Monte de compra movido para a barra inferior junto ao jogador, em formato compacto, liberando o centro da mesa.
+  - Cabeçalho de pontas/contagem mais compacto e placeholder de mesa vazia responsivo.
+
+### Arquivos alterados
+- `src/components/games/DominoBoard.tsx`
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm test` — 25 testes passando, 0 falhas.
+- `npm run build` — build de produção concluído com sucesso.
+- Inspeção visual no navegador em 320×568, 360×800 e 1280×800, cobrindo 2, 3 e 4 jogadores e correntes de 24 e 28 pedras.
+
+### Próximo passo recomendado
+- Testar no aparelho Android via Capacitor/IP local e, quando o usuário autorizar, commitar e enviar as alterações ao GitHub.
+
+---
+
+## [2026-12-20] Sessão 13 — Tela Cheia do Xadrez com Tabuleiro, Peças e Botões Maiores
+
+### O que foi feito
+- **Tabuleiro de Xadrez ampliado (`src/components/games/ChessBoard.tsx`):**
+  - Largura máxima passou de `min(92vw, 620px)` para `min(calc(100vw-8px), calc(100dvh-9rem), 760px)`, ocupando praticamente toda a largura do celular.
+  - O tabuleiro agora se estica verticalmente até `min(135vw, 700px)` para aproveitar o espaço vazio da tela cheia, com o contêiner sempre contido na área útil.
+  - Peças de xadrez muito maiores: fonte de `clamp(16px, 3.6vw, 38px)` para `clamp(28px, 9vw, 60px)`.
+  - Selo de turno ("Vez das Brancas / Pretas" ou "XEQUE!") com padding e texto maiores.
+- **Faixa de jogadores do Xadrez compacta e clara (`src/pages/GamePlayPage.tsx`):**
+  - Dois cards lado a lado (Brancas e Pretas) com avatar, nome, relógio e destaque dourado no jogador da vez; removida a linha dupla antiga.
+- **Botões e ícones do HUD maiores (`src/pages/GamePlayPage.tsx`):**
+  - Botão Sair, Salvar e Opções agora têm alvo de toque de 40px (`h-10`) com ícones `h-5`; cabeçalho continua compacto (`h-12` no celular).
+  - Selo "Offline" do topo ocultado em telas menores que 390px para não espremer o título (implementado com wrapper, sem conflito de classes de display).
+
+### Arquivos alterados
+- `src/components/games/ChessBoard.tsx`
+- `src/pages/GamePlayPage.tsx`
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm test` — 25 testes passando, 0 falhas.
+- `npm run build` — build de produção concluído com sucesso.
+- Inspeção visual no navegador em 360×800, 390×844 e 1280×800 (Xadrez, Super Jogo da Velha e tela de jogo).
+
+### Próximo passo recomendado
+- Validar no aparelho Android e, quando o usuário autorizar, commitar e enviar as alterações ao GitHub.
+
+---
+
+## [2026-12-20] Sessão 12 — Tela Cheia do Jogo da Velha Aproveitando Todo o Espaço
+
+### O que foi feito
+- **Super Jogo da Velha em tela quase total (`src/components/games/TicTacToeBoard.tsx`):**
+  - O macro tabuleiro passou a usar a largura total disponível no mobile (`calc(100vw-8px)`) e a se esticar verticalmente até `min(150vw, 700px)`, aproveitando o espaço vazio que existia acima e abaixo do tabuleiro.
+  - Células dos mini tabuleiros mais altas e marcações maiores (`clamp(12px,4vw,22px)`), com o tabuleiro sempre contido na área útil (sem corte no desktop nem em paisagem).
+- **HUD mais compacto (`src/pages/GamePlayPage.tsx`):**
+  - Cabeçalho reduzido para `h-12` no celular e faixa de jogadores compactada (avatares + nomes + status), sem selo redundante de turno.
+  - Título do jogo sem quebra de linha; abaixo de 390px o selo "Offline" do topo é ocultado para dar espaço ao nome.
+  - Arena sem padding lateral no mobile e contêiner do tabuleiro sem overflow.
+- **Faixas de placar** de Pontos e Quadrados, Dominó e Xadrez com padding reduzido no mobile.
+- **Clássico 3×3** mantido quadrado (proporção natural do jogo), porém centralizado e com largura máxima ampliada.
+
+### Arquivos alterados
+- `src/components/games/TicTacToeBoard.tsx`
+- `src/pages/GamePlayPage.tsx`
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm test` — 25 testes passando, 0 falhas.
+- `npm run build` — build de produção concluído com sucesso.
+- Inspeção visual no navegador em viewports 360×800, 390×844 e 1280×800 (Super Jogo da Velha, Dominó e Pontos e Quadrados).
+
+### Próximo passo recomendado
+- Validar no aparelho Android e, quando o usuário autorizar, commitar e enviar a alteração ao GitHub.
+
+---
+
 ## [2026-12-20] Sessão 11 — Regras Antes da Partida, Níveis de IA e Tabuleiros Maiores
 
 ### O que foi feito

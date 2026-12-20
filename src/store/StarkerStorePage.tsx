@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Modal } from '@/components/ui/Modal';
 import { useApp } from '@/services/appContext';
+import { TABLE_THEMES } from '@/services/demoData';
 
 interface FullStoreProduct {
   id: string;
@@ -110,6 +111,15 @@ const STORE_CATALOG: FullStoreProduct[] = [
     priceCoins: 700,
     description: 'Banner exclusivo para salas criadas por você.',
   },
+  // Temas de mesa 3D alternativos (o modelo Clássico 3D já vem por padrão).
+  ...TABLE_THEMES.filter((theme) => !theme.isDefault).map((theme) => ({
+    id: theme.id,
+    name: theme.name,
+    category: 'Temas de tabuleiro',
+    rarity: theme.rarity === 'Lendário' ? ('Lendário' as const) : ('Épico' as const),
+    priceCoins: theme.priceCoins,
+    description: theme.description,
+  })),
 ];
 
 export function StarkerStorePage() {
@@ -159,6 +169,9 @@ export function StarkerStorePage() {
           </h1>
           <p className="mt-1 text-sm text-[#A9B4C7]">
             Moedas virtuais exclusivas para itens cosméticos. Nunca podem ser sacadas ou convertidas em dinheiro.
+          </p>
+          <p className="mt-1 text-[11px] text-[#F5D37A]">
+            Temas de mesa são aplicados apenas na sua visão da partida — cada jogador usa o seu.
           </p>
         </div>
 

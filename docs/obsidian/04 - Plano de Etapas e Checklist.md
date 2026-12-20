@@ -37,6 +37,9 @@ Voltar ao [[00 - Painel STARKER GAMES]] | Ver [[05 - Registro de Alteracoes (Cha
 - [x] Dominó jogável (`dominoEngine.ts` + `DominoBoard.tsx`: 28 pedras, compra do monte, passe, IA local e metas 50/100)
 - [x] Xadrez jogável (`chessEngine.ts` + `ChessBoard.tsx`: lances legais, roque, en passant, xeque/xeque-mate, relógios 5+0 / 10+0 e IA local)
 - [x] Persistência local de partidas e estatísticas offline (`src/offline/offlineStorage.ts`)
+- [x] Damas jogável (2026-12-20): tabuleiro 8×8 limpo, captura obrigatória, IA Fácil/Médio/Avançado e modos IA/Local
+- [x] Ludo jogável (2026-12-20): motor `ludoEngine` com pista circular de 52 casas, base, reta final, dados, captura, turnos extras, 2 a 4 jogadores e IA com níveis
+- [x] Gamão jogável (2026-12-20): motor `gammonEngine` com 24 casas, barra, captura, retirada, dados com dupla, IA com níveis e modo local
 - [x] Mesa de Dominó para 2 a 4 jogadores contra IA (2026-12-20): assentos com mão e placar próprios, turnos sequenciais das IAs, regra de jogo fechado por número de assentos e seleção de quantidade no modal do jogo
 - [x] Modal de jogo configurável (2026-12-20): escolha de modo (IA / Local / Online) e quantidade de jogadores por modo, enviada à partida por `?modo=` e `?jogadores=`
 - [x] Regras definidas antes da partida (2026-12-20): nível da IA, grade de Pontos e Quadrados, relógio de Xadrez, meta de Dominó e variante do Jogo da Velha no modal; controles de regra removidos de dentro da partida
@@ -49,6 +52,7 @@ Voltar ao [[00 - Painel STARKER GAMES]] | Ver [[05 - Registro de Alteracoes (Cha
 - [x] Perfil, Níveis, XP, Medalhas, Títulos equipáveis e Estatísticas Offline (`src/profile/ProfileProgressionPage.tsx`)
 
 ## Etapa 5 — Monetização Virtual
+- [x] Mesa 3D padrão + temas cosméticos (2026-12-20): mesa 3D Clássica por padrão (`Game3DTable`), 4 temas alternativos na loja comprados com moedas, posse por jogador persistida e aplicação apenas na visão de quem comprou
 - [x] Starker Store (`src/store/StarkerStorePage.tsx`: 10 categorias, raridade, pré-visualização e compra com moedas virtuais)
 - [x] Inventário funcional (equipar moldura/tema refletindo no estado do usuário)
 - [x] Anúncios recompensados voluntários (simulação com barra de progresso 5s e histórico)

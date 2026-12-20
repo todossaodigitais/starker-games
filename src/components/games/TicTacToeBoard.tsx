@@ -14,6 +14,7 @@ export interface TicTacToeBoardProps {
   mode: 'ai' | 'local';
   variant: 'classic' | 'ultimate';
   difficulty: AiDifficulty;
+  theme?: 'basic' | '3d';
   onCellClick: (idx: number) => void;
 }
 
@@ -22,6 +23,7 @@ export function TicTacToeBoard({
   mode,
   variant,
   difficulty,
+  theme = 'basic',
   onCellClick,
 }: TicTacToeBoardProps) {
   const [ultimateState, setUltimateState] = useState<UltimateTicTacToeState>(() =>
@@ -64,7 +66,7 @@ export function TicTacToeBoard({
               : 'Clássico 3×3'}
         </Badge>
 
-        <div className="mx-auto grid w-full max-w-[min(92vw,calc(100dvh-12rem),460px)] grid-cols-3 gap-2.5">
+        <div className="mx-auto grid w-full max-w-[min(calc(100vw-40px),calc(100dvh-10.5rem),560px)] grid-cols-3 gap-2.5">
           {board.map((cell, idx) => {
             const isWinningCell = classicEvaluation.line?.includes(idx);
             return (
@@ -76,7 +78,9 @@ export function TicTacToeBoard({
                 className={`flex aspect-square w-full items-center justify-center rounded-2xl border font-display text-[clamp(28px,6vw,56px)] font-extrabold transition cursor-pointer ${
                   isWinningCell
                     ? 'border-[#F5D37A] bg-[#D4A94F]/25 text-[#F5D37A] shadow-[0_0_15px_rgba(245,211,122,0.4)]'
-                    : 'border-[#A9B4C7]/25 bg-[#0A183D] text-white hover:border-[#D4A94F]/60'
+                    : theme === '3d'
+                      ? 'border-[#D4A94F]/50 bg-[#3A2412] text-white shadow-[inset_0_3px_8px_rgba(0,0,0,0.55)] hover:border-[#F5D37A]'
+                      : 'border-[#A9B4C7]/25 bg-[#0A183D] text-white hover:border-[#D4A94F]/60'
                 }`}
               >
                 <span className={cell === 'X' ? 'text-[#F5D37A]' : 'text-[#38BDF8]'}>
@@ -91,9 +95,9 @@ export function TicTacToeBoard({
   }
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-2.5">
+    <div className="flex h-full w-full flex-col items-center justify-center gap-1.5">
       {/* Status do Super Jogo */}
-      <div className="flex items-center gap-2 text-xs">
+      <div className="flex items-center gap-2 text-[11px] sm:text-xs">
         <Badge variant={ultimateState.turn === 'X' ? 'gold' : 'navy'}>
           Vez de:{' '}
           {ultimateState.turn === 'X'
@@ -114,7 +118,7 @@ export function TicTacToeBoard({
       </div>
 
       {/* O Macro Tabuleiro 3x3 */}
-      <div className="grid w-full max-w-[min(92vw,calc(100dvh-13rem),620px)] grid-cols-3 gap-2 rounded-2xl border-2 border-[#D4A94F]/40 bg-[#06122C] p-2 shadow-2xl sm:gap-2.5 sm:p-3">
+      <div className="grid min-h-0 w-full max-h-[min(150vw,700px)] flex-1 max-w-[min(calc(100vw-40px),calc(100dvh-9.5rem),760px)] grid-cols-3 grid-rows-3 gap-1.5 rounded-2xl border-2 border-[#D4A94F]/40 bg-[#06122C] p-1.5 shadow-2xl sm:gap-2.5 sm:p-3">
         {ultimateState.boards.map((miniBoard, bIdx) => {
           const macroWinner = ultimateState.macroBoard[bIdx];
           const isActive =
@@ -126,7 +130,7 @@ export function TicTacToeBoard({
           return (
             <div
               key={bIdx}
-              className={`relative rounded-xl border p-1 transition-all ${
+              className={`relative h-full rounded-xl border p-1 transition-all ${
                 isMacroWinningBoard
                   ? 'border-[#F5D37A] bg-[#D4A94F]/20 shadow-[0_0_15px_rgba(245,211,122,0.5)]'
                   : isActive
@@ -136,7 +140,7 @@ export function TicTacToeBoard({
             >
               {/* Se o mini tabuleiro já foi conquistado, exibe marca gigante */}
               {macroWinner !== null ? (
-                <div className="flex aspect-square w-full items-center justify-center font-display text-[clamp(20px,4.5vw,44px)] font-black">
+                <div className="flex h-full w-full items-center justify-center font-display text-[clamp(26px,8vw,52px)] font-black">
                   <span
                     className={
                       macroWinner === 'X'
@@ -151,14 +155,14 @@ export function TicTacToeBoard({
                 </div>
               ) : (
                 /* Mini grid 3x3 */
-                <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
+                <div className="grid h-full grid-cols-3 grid-rows-3 gap-0.5 sm:gap-1">
                   {miniBoard.map((cell, cIdx) => (
                     <button
                       key={cIdx}
                       type="button"
                       disabled={!isActive || cell !== null}
                       onClick={() => handleUltimateCellClick(bIdx, cIdx)}
-                      className={`flex aspect-square w-full items-center justify-center rounded-md border font-display text-[clamp(8px,1.8vw,16px)] font-bold transition cursor-pointer ${
+                      className={`flex h-full w-full items-center justify-center rounded-md border font-display text-[clamp(12px,4vw,22px)] font-bold transition cursor-pointer ${
                         cell === 'X'
                           ? 'border-[#D4A94F]/40 bg-[#0A183D] text-[#F5D37A]'
                           : cell === 'O'
