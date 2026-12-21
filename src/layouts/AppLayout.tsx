@@ -37,7 +37,6 @@ const PRIMARY_NAV = [
   { to: '/loja', label: 'Loja', icon: ShoppingBag },
   { to: '/carteira', label: 'Carteira', icon: Wallet },
   { to: '/perfil', label: 'Perfil', icon: User },
-  { to: '/notificacoes', label: 'Notificações', icon: Bell },
   { to: '/configuracoes', label: 'Configurações', icon: Settings },
 ];
 
@@ -113,11 +112,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   {item.label}
                 </span>
-                {item.to === '/notificacoes' && unreadCount > 0 ? (
-                  <span className="rounded-full bg-[#D4A94F] px-1.5 py-0.5 text-[10px] font-bold text-[#0A183D]">
-                    {unreadCount}
-                  </span>
-                ) : null}
               </NavLink>
             );
           })}

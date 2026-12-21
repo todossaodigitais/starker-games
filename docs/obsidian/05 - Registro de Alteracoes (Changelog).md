@@ -1,7 +1,7 @@
 ---
 title: Registro de Alterações (Changelog)
 tags: [starker-games, changelog, historico, handoff]
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Registro de Alterações — STARKER GAMES
@@ -9,6 +9,24 @@ updated: 2026-12-20
 Voltar ao [[00 - Painel STARKER GAMES]] | Ver [[04 - Plano de Etapas e Checklist]].
 
 > **Instrução para todas as IAs:** Toda alteração concluída deve ganhar uma nova entrada com data, resumo, arquivos tocados, testes executados e próximo passo.
+
+---
+
+## [2026-12-21] Sessão 21 — Ermeson e Codex — Notificações
+
+- Removidos o link lateral e seu contador em src/layouts/AppLayout.tsx. Preservados o sino superior, o indicador de não lidas e a rota /notificacoes.
+- Atualizados 00 - Painel STARKER GAMES.md e 05 - Registro de Alteracoes (Changelog).md em docs/obsidian/.
+- Chrome em 390 e 1400 px confirmou menu sem link duplicado e navegação pelo sino. npm test passou nos 29 testes e npm run build concluiu com aviso de tamanho do pacote.
+- Próximo passo — conferir a navegação no aparelho Android.
+
+---
+
+## [2026-12-21] Sessão 20 — Ermeson e Codex — Ambiente local
+
+- Clone da master em 507cb25, npm install e servidor Vite iniciado com --host. Configurada a variável STARKER_OBSIDIAN_DIR para a subpasta dedicada e o espelhamento via npm run sync:obsidian.
+- Editadas em docs/obsidian/ apenas as notas 00 - Painel STARKER GAMES.md e 05 - Registro de Alteracoes (Changelog).md. Sem alterações no jogo.
+- npm test passou nos 29 testes. npm run build passou com aviso sobre o pacote principal acima de 500 kB.
+- Próximo passo — testar pelo celular na mesma rede Wi-Fi.
 
 ---
 

@@ -2,7 +2,7 @@
 title: Painel STARKER GAMES
 tags: [starker-games, moc, dashboard, segunda-memoria]
 status: ativo
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Painel Central — STARKER GAMES
@@ -12,7 +12,11 @@ updated: 2026-12-20
 
 ## Estado Atual e Próximo Passo
 
-- **Etapas concluídas:** **Etapas 0 a 9** implementadas com testes unitários (25 testes passando), modo imersivo em tela cheia para jogos (estilo Clash Royale), arquitetura de cards modulares compactos em Home, Catálogo, Salas e Torneios, Super Jogo da Velha (Ultimate Tic-Tac-Toe) com tabuleiro ampliado para aproveitar toda a tela e Pontos e Quadrados com grades 3×3 a 6×6.
+- **Navegação (2026-12-21)** — Notificações acessíveis pelo sino superior, com indicador de não lidas. Removido o atalho duplicado do menu lateral.
+
+- **Ambiente do Ermeson (2026-12-21)** — master validada com Node 24, 29 testes aprovados e build concluído. Espelhamento configurado na subpasta STARKER GAMES do Vault local. Falta conferir a navegação no celular.
+
+- **Etapas concluídas:** **Etapas 0 a 9** implementadas com testes unitários (29 testes passando), modo imersivo em tela cheia para jogos (estilo Clash Royale), arquitetura de cards modulares compactos em Home, Catálogo, Salas e Torneios, Super Jogo da Velha (Ultimate Tic-Tac-Toe) com tabuleiro ampliado para aproveitar toda a tela e Pontos e Quadrados com grades 3×3 a 6×6.
 - **Tela cheia do Jogo da Velha (2026-12-20):** macro tabuleiro do Super Jogo da Velha agora ocupa a largura total e se estica verticalmente para preencher o espaço livre; cabeçalho e faixa de jogadores mais compactos; tabuleiro sem cortes em mobile, desktop e paisagem.
 - **Tela cheia do Xadrez (2026-12-20):** tabuleiro ampliado para quase toda a largura e altura útil, peças de xadrez muito maiores, faixa de jogadores em dois cards com relógio e destaque do jogador da vez, e botões do HUD com alvos de toque de 40px e ícones maiores.
 - **Dominó em tela cheia e correção Android (2026-12-20):** jogadores agora ficam sentados ao redor da mesa (humano embaixo; oponentes no topo, esquerda e direita conforme 2, 3 ou 4 jogadores); a corrente de pedras quebra linha e reduz os pips automaticamente conforme cresce, sem rolagem horizontal que escondia pedras no Android; mão, pips, assentos e botão do Monte foram ampliados e reposicionados para aproveitar toda a tela.
