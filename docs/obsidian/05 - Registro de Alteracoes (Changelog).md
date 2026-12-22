@@ -12,6 +12,65 @@ Voltar ao [[00 - Painel STARKER GAMES]] | Ver [[04 - Plano de Etapas e Checklist
 
 ---
 
+## [2026-12-21] Sessão 23 — Regras em Todos os Jogos, Modal Padrão e Correção de Cliques
+
+### O que foi feito
+- **Ver regras em todos os 39 jogos:**
+  - `src/data/gameRules.ts` (novo): `GameRuleSection`, `GameRules`, `GAME_RULES` e `getGameRules(id)` com objetivo, jogadores, duração, seções e dicas do clube para os 39 títulos, incluindo os ainda não funcionais. Textos reescritos do zero (regras públicas; sem copiar textos proprietários).
+  - `src/components/games/GameRulesModal.tsx` (novo): modal de regras com objetivo, jogadores, duração, seções (lista/texto) e dicas do clube.
+  - Acesso às regras pelo botão "Ver regras" no modal de preparação, pelo ícone de livro no cabeçalho da partida (`GamePlayPage`), pela ação "Ver regras do jogo" no menu e pelo botão "Ver regras" no painel de jogos em desenvolvimento.
+- **Modal de preparação padronizado (`GameActionModal.tsx`):**
+  - Todos os jogos abrem o mesmo padrão: modo (Contra IA / Local / Sala Online), quantidade de jogadores, nível de IA filtrado por jogo e regras extras (grade, relógio, meta de pontos, saldo inicial etc.).
+  - Jogos indisponíveis exibem os controles desabilitados + aviso de roadmap; jogos solo usam os rótulos "Solo" e "Partida solo".
+  - Catálogo (`GamesCatalogPage`) e coleções (`GameCollectionPage`) localizam o jogo por slug/id para abrir o modal em todos os itens.
+- **Jogos de cartas:**
+  - `unoEngine.ts` (`chooseAiUnoAction(state, difficulty)`), `trucoEngine.ts` (`aiWantsToCallTruco`, `aiAcceptsTruco`, `chooseAiTrucoCard` com dificuldade) e `pairsEngine.ts` (`chooseAiPairsDraw`, `chooseAiPairsDiscard` com dificuldade).
+  - `CardGameTable.tsx`, `UnoTable.tsx`, `TrucoTable.tsx` e `PairsTable.tsx`: níveis Fácil/Médio/Avançado, modo Local (dois jogadores no mesmo aparelho), rótulos dinâmicos e reset de partida ao trocar configuração.
+- **Correção dos bugs de clique:** removidas transformações `active:scale-*`/hover em elementos clicáveis de `Button.tsx`, `Card.tsx`, `GameTile.tsx`, `CardFaces.tsx`, `ConnectFourBoard.tsx`, `DominoBoard.tsx`, `CheckersBoard.tsx` e `HomePage.tsx`; feedback por brilho, anel, borda e sombra; `touch-action: manipulation` em `src/styles/index.css`.
+- **Catálogo com nomes neutros (`demoData.ts`):** 39 itens com `slug`, `playerOptions`, `aiLevels`/`setupOptions`; "Reversi", "Ligar 4", "Clássicos 32 Bits", "Clássicos 3D", "Clássicos 64 Bits", "Clássicos 16 Bits", "Clássicos Arcade", "Mercado Imobiliário", "Jornada da Vida" e "Mistério Starker"; artes, textos e código próprios.
+
+### Arquivos criados
+- `src/data/gameRules.ts`
+- `src/components/games/GameRulesModal.tsx`
+
+### Arquivos alterados
+- `src/components/games/GameActionModal.tsx`
+- `src/pages/GamePlayPage.tsx`
+- `src/pages/GamesCatalogPage.tsx`
+- `src/pages/GameCollectionPage.tsx`
+- `src/pages/HomePage.tsx`
+- `src/services/demoData.ts`
+- `src/components/games/GameTile.tsx`
+- `src/components/games/ConnectFourBoard.tsx`
+- `src/components/games/DominoBoard.tsx`
+- `src/components/games/CheckersBoard.tsx`
+- `src/components/games/cards/CardGameTable.tsx`
+- `src/components/games/cards/CardFaces.tsx`
+- `src/components/games/cards/UnoTable.tsx`
+- `src/components/games/cards/TrucoTable.tsx`
+- `src/components/games/cards/PairsTable.tsx`
+- `src/components/ui/Button.tsx`
+- `src/components/ui/Card.tsx`
+- `src/games/unoEngine.ts`
+- `src/games/trucoEngine.ts`
+- `src/games/pairsEngine.ts`
+- `src/styles/index.css`
+- `tests/games/cards.test.ts`
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/04 - Plano de Etapas e Checklist.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm test` — **49 testes passando**, 0 falhas (3 novos testes de níveis de IA para UNO, Truco e Pares).
+- `npm run build` — build de produção concluído com sucesso.
+- Verificação CDP em Chrome headless — **33/33** checagens: modal padrão e regras nos 39 jogos, controles desabilitados/aviso de roadmap em "Clássicos 32 Bits", rótulos Solo/Partida solo, saldo inicial de Mercado Imobiliário, clique real coloca peça no Ligar 4, regras pelo cabeçalho, UNO/Truco/Pares em IA e Local com cliques reais, jogo em desenvolvimento com regras, sem overflow em 360×800, 390×844 e 1280×800.
+- `npm run sync:obsidian` — notas sincronizadas com o Vault.
+
+### Próximo passo recomendado
+- Seguir para os próximos jogos do roadmap (ex.: Batalha Naval, Sudoku, 2048, Forca) reutilizando o motor de regras e o modal padrão já prontos; validar no Android pela rede local.
+
+---
+
 ## [2026-12-21] Sessão 22 — Ligar 4 e Reversi Jogáveis
 
 ### O que foi feito

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bot, DoorOpen, Globe, Play, Users, WifiOff } from 'lucide-react';
+import { BookOpen, Bot, DoorOpen, Globe, Play, User, Users, WifiOff } from 'lucide-react';
 import { GameArtThumb } from '@/components/games/GameArtThumb';
+import { GameRulesModal } from '@/components/games/GameRulesModal';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -46,17 +47,28 @@ export function GameActionModal({ game, open, onClose }: GameActionModalProps) {
   const [players, setPlayers] = useState(2);
   const [difficulty, setDifficulty] = useState<AiDifficulty>('medio');
   const [setupValues, setSetupValues] = useState<Record<string, string>>({});
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   const playerOptions = game?.playerOptions;
-  const availableModes = MODE_ORDER.filter(
+  const configuredModes = MODE_ORDER.filter(
     (option) => (playerOptions?.[option]?.length ?? 0) > 0
   );
-  const activeMode = availableModes.includes(mode) ? mode : availableModes[0] ?? 'ai';
-  const countOptions = playerOptions?.[activeMode] ?? [2];
+  const availableModes = configuredModes.length > 0 ? configuredModes : MODE_ORDER;
+  const activeMode = availableModes.includes(mode) ? mode : availableModes[0];
+  const countOptions =
+    playerOptions?.[activeMode] && playerOptions[activeMode].length > 0
+      ? playerOptions[activeMode]
+      : [2];
   const activePlayers = countOptions.includes(players) ? players : countOptions[0];
 
   const setupOptions = game?.setupOptions ?? [];
-  const hasDifficulty = (game?.aiLevels?.length ?? 0) > 0;
+  const aiLevels = AI_DIFFICULTIES.filter((level) => game?.aiLevels?.includes(level));
+  const hasDifficulty = aiLevels.length > 0;
+  const activeDifficulty: AiDifficulty =
+    difficulty && aiLevels.includes(difficulty) ? difficulty : (aiLevels[0] ?? 'medio');
+
+  const isSoloLocal =
+    activeMode === 'local' && countOptions.every((count) => count === 1);
 
   // Reinicia a configuração ao trocar de jogo.
   useEffect(() => {
@@ -64,6 +76,7 @@ export function GameActionModal({ game, open, onClose }: GameActionModalProps) {
     setPlayers(2);
     setDifficulty('medio');
     setSetupValues({});
+    setRulesOpen(false);
   }, [game?.id]);
 
   if (!game) return null;
@@ -72,10 +85,12 @@ export function GameActionModal({ game, open, onClose }: GameActionModalProps) {
 
   const handleModeChange = (next: SetupMode) => {
     setMode(next);
-    setPlayers(playerOptions?.[next]?.[0] ?? 2);
+    const nextOptions = playerOptions?.[next];
+    setPlayers(nextOptions?.[0] ?? 2);
   };
 
   const handleStart = () => {
+    if (!isAvailable) return;
     onClose();
     if (activeMode === 'online') {
       navigate(`/salas?criar=${game.id}&jogadores=${activePlayers}`);
@@ -87,12 +102,23 @@ export function GameActionModal({ game, open, onClose }: GameActionModalProps) {
       jogadores: String(activePlayers),
     });
     if (hasDifficulty && activeMode === 'ai') {
-      params.set('nivel', difficulty);
+      params.set('nivel', activeDifficulty);
     }
     for (const option of setupOptions) {
       params.set(option.id, setupValues[option.id] ?? option.defaultValue);
     }
     navigate(`/jogar/${game.slug}?${params.toString()}`);
+  };
+
+  const modeMeta = (option: SetupMode) => {
+    if (
+      option === 'local' &&
+      (playerOptions?.local ?? []).length > 0 &&
+      playerOptions!.local!.every((count) => count === 1)
+    ) {
+      return { label: 'Solo', hint: 'Um jogador', icon: User };
+    }
+    return MODE_META[option];
   };
 
   const playersHint =
@@ -103,68 +129,104 @@ export function GameActionModal({ game, open, onClose }: GameActionModalProps) {
           ? 'Você contra 1 IA'
           : `Você contra ${activePlayers - 1} IAs`
       : activeMode === 'local'
-        ? `${activePlayers} jogador${activePlayers > 1 ? 'es' : ''} no mesmo aparelho`
+        ? isSoloLocal
+          ? 'Partida solo'
+          : `${activePlayers} jogador${activePlayers > 1 ? 'es' : ''} no mesmo aparelho`
         : `${activePlayers} vaga${activePlayers > 1 ? 's' : ''} na sala online`;
 
+  const disabledControlClasses =
+    'disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:border-[#A9B4C7]/25 disabled:hover:text-[#A9B4C7]';
+
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={game.name}
-      subtitle={`${game.category} • ${game.players}`}
-      footer={
-        isAvailable ? (
-          <>
-            <Button variant="ghost" onClick={onClose}>
-              Cancelar
-            </Button>
+    <>
+      <Modal
+        open={open}
+        onClose={onClose}
+        title={game.name}
+        subtitle={`${game.category} • ${game.players}`}
+        footer={
+          isAvailable ? (
+            <>
+              <Button variant="ghost" onClick={onClose}>
+                Cancelar
+              </Button>
+              <Button
+                variant="premium"
+                leftIcon={
+                  activeMode === 'online' ? (
+                    <DoorOpen className="h-4 w-4" />
+                  ) : (
+                    <Play className="h-4 w-4" />
+                  )
+                }
+                onClick={handleStart}
+              >
+                {activeMode === 'online' ? 'Criar Sala' : 'Iniciar Partida'}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="secondary"
+                leftIcon={<BookOpen className="h-4 w-4" />}
+                onClick={() => setRulesOpen(true)}
+              >
+                Ver regras
+              </Button>
+              <Button variant="ghost" onClick={onClose}>
+                Fechar
+              </Button>
+            </>
+          )
+        }
+      >
+        <div className="space-y-4">
+          {/* Banner com a arte centralizada do jogo */}
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-[#D4A94F]/25 bg-[#09173B] p-5 text-center">
+            <GameArtThumb slug={game.slug} size="lg" className="shadow-lg" />
+            <h3 className="mt-3 font-display text-lg font-bold text-white">{game.name}</h3>
+            <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#A9B4C7]">
+              {game.description}
+            </p>
+
+            <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+              <Badge variant={isAvailable ? 'success' : 'gold'}>{game.status}</Badge>
+              {game.supportsOffline && (
+                <Badge variant="gold" icon={<WifiOff className="h-3 w-3" />}>
+                  Offline Ativo
+                </Badge>
+              )}
+              {game.supportsOnline && (
+                <Badge variant="navy" icon={<Globe className="h-3 w-3" />}>
+                  Salas Online
+                </Badge>
+              )}
+            </div>
+
             <Button
-              variant="premium"
-              leftIcon={
-                activeMode === 'online' ? (
-                  <DoorOpen className="h-4 w-4" />
-                ) : (
-                  <Play className="h-4 w-4" />
-                )
-              }
-              onClick={handleStart}
+              variant="secondary"
+              size="sm"
+              className="mt-3"
+              leftIcon={<BookOpen className="h-4 w-4" />}
+              onClick={() => setRulesOpen(true)}
             >
-              {activeMode === 'online' ? 'Criar Sala' : 'Iniciar Partida'}
+              Ver regras
             </Button>
-          </>
-        ) : (
-          <Button variant="ghost" onClick={onClose}>
-            Fechar
-          </Button>
-        )
-      }
-    >
-      <div className="space-y-4">
-        {/* Banner com a arte centralizada do jogo */}
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-[#D4A94F]/25 bg-[#09173B] p-5 text-center">
-          <GameArtThumb slug={game.slug} size="lg" className="shadow-lg" />
-          <h3 className="mt-3 font-display text-lg font-bold text-white">{game.name}</h3>
-          <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#A9B4C7]">
-            {game.description}
-          </p>
-
-          <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-            <Badge variant={isAvailable ? 'success' : 'gold'}>{game.status}</Badge>
-            {game.supportsOffline && (
-              <Badge variant="gold" icon={<WifiOff className="h-3 w-3" />}>
-                Offline Ativo
-              </Badge>
-            )}
-            {game.supportsOnline && (
-              <Badge variant="navy" icon={<Globe className="h-3 w-3" />}>
-                Salas Online
-              </Badge>
-            )}
           </div>
-        </div>
 
-        {isAvailable ? (
-          <div className="space-y-4">
+          {/* Aviso para jogos do roadmap */}
+          {!isAvailable ? (
+            <div className="rounded-xl border border-[#D4A94F]/25 bg-[#D4A94F]/10 px-3 py-2 text-[11px] leading-relaxed text-[#F5D37A]">
+              Este jogo está em desenvolvimento no Roadmap. As regras já estão disponíveis e a
+              configuração abaixo mostra como a partida será montada quando for liberada.
+            </div>
+          ) : null}
+
+          <fieldset
+            disabled={!isAvailable}
+            aria-label={`Configuração da partida de ${game.name}`}
+            className={`min-w-0 space-y-4 border-0 p-0 ${isAvailable ? '' : 'opacity-90'}`}
+          >
             {/* Modo de jogo */}
             <div>
               <p className="font-display text-xs font-bold uppercase tracking-wider text-[#A9B4C7]">
@@ -172,7 +234,7 @@ export function GameActionModal({ game, open, onClose }: GameActionModalProps) {
               </p>
               <div className="mt-2 grid gap-2 sm:grid-cols-3">
                 {availableModes.map((option) => {
-                  const meta = MODE_META[option];
+                  const meta = modeMeta(option);
                   const Icon = meta.icon;
                   const selected = activeMode === option;
                   return (
@@ -183,7 +245,7 @@ export function GameActionModal({ game, open, onClose }: GameActionModalProps) {
                       className={`flex flex-col items-start gap-1 rounded-xl border p-2.5 text-left transition ${
                         selected
                           ? 'border-[#D4A94F] bg-[#D4A94F]/12 shadow-sm'
-                          : 'border-[#A9B4C7]/20 bg-[#0A183D]/60 hover:border-[#D4A94F]/45'
+                          : `border-[#A9B4C7]/20 bg-[#0A183D]/60 hover:border-[#D4A94F]/45 ${disabledControlClasses}`
                       }`}
                     >
                       <span className="flex items-center gap-1.5 text-xs font-bold text-white">
@@ -216,7 +278,7 @@ export function GameActionModal({ game, open, onClose }: GameActionModalProps) {
                       className={`flex h-9 min-w-9 items-center justify-center rounded-xl border px-3 text-sm font-bold transition ${
                         activePlayers === count
                           ? 'border-[#D4A94F] bg-[#D4A94F] text-[#0A183D]'
-                          : 'border-[#A9B4C7]/25 bg-[#0A183D] text-[#A9B4C7] hover:text-white'
+                          : `border-[#A9B4C7]/25 bg-[#0A183D] text-[#A9B4C7] hover:text-white ${disabledControlClasses}`
                       }`}
                     >
                       {count}
@@ -237,15 +299,15 @@ export function GameActionModal({ game, open, onClose }: GameActionModalProps) {
                   Nível da IA
                 </p>
                 <div className="mt-2 grid grid-cols-3 gap-2">
-                  {AI_DIFFICULTIES.map((level) => (
+                  {aiLevels.map((level) => (
                     <button
                       key={level}
                       type="button"
                       onClick={() => setDifficulty(level)}
                       className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
-                        difficulty === level
+                        activeDifficulty === level
                           ? 'border-[#D4A94F] bg-[#D4A94F] text-[#0A183D]'
-                          : 'border-[#A9B4C7]/25 bg-[#0A183D] text-[#A9B4C7] hover:text-white'
+                          : `border-[#A9B4C7]/25 bg-[#0A183D] text-[#A9B4C7] hover:text-white ${disabledControlClasses}`
                       }`}
                     >
                       {AI_DIFFICULTY_LABELS[level]}
@@ -274,7 +336,7 @@ export function GameActionModal({ game, open, onClose }: GameActionModalProps) {
                         className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                           currentValue === choice.value
                             ? 'border-[#D4A94F] bg-[#D4A94F] text-[#0A183D]'
-                            : 'border-[#A9B4C7]/25 bg-[#0A183D] text-[#A9B4C7] hover:text-white'
+                            : `border-[#A9B4C7]/25 bg-[#0A183D] text-[#A9B4C7] hover:text-white ${disabledControlClasses}`
                         }`}
                       >
                         {choice.label}
@@ -284,19 +346,24 @@ export function GameActionModal({ game, open, onClose }: GameActionModalProps) {
                 </div>
               );
             })}
+          </fieldset>
 
+          {isAvailable ? (
             <p className="rounded-xl border border-[#D4A94F]/25 bg-[#D4A94F]/10 px-3 py-2 text-[11px] leading-relaxed text-[#F5D37A]">
               Ao iniciar, o jogo abre em tela cheia, ocupando todo o espaço do aparelho.
             </p>
-          </div>
-        ) : (
-          <div className="rounded-xl border border-[#A9B4C7]/15 bg-[#0A183D] p-4 text-center">
-            <p className="text-xs text-[#A9B4C7]">
-              Este jogo está em desenvolvimento no Roadmap. Em breve disponível para disputas no clube!
-            </p>
-          </div>
-        )}
-      </div>
-    </Modal>
+          ) : (
+            <div className="rounded-xl border border-[#A9B4C7]/15 bg-[#0A183D] p-4 text-center">
+              <p className="text-xs text-[#A9B4C7]">
+                Este jogo está em desenvolvimento no Roadmap. Em breve disponível para disputas no
+                clube!
+              </p>
+            </div>
+          )}
+        </div>
+      </Modal>
+
+      <GameRulesModal slug={game.slug} open={rulesOpen} onClose={() => setRulesOpen(false)} />
+    </>
   );
 }

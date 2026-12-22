@@ -370,7 +370,7 @@ export function HomePage() {
                 setPopularOpen(false);
                 setSelectedGame(game);
               }}
-              className="group flex flex-col items-center justify-center rounded-2xl border border-[#A9B4C7]/20 bg-[#0F2A5A]/60 p-3 text-center transition-all hover:-translate-y-1 hover:border-[#D4A94F]/60 hover:bg-[#0F2A5A]/90 hover:shadow-lg focus:outline-none"
+              className="group flex flex-col items-center justify-center rounded-2xl border border-[#A9B4C7]/20 bg-[#0F2A5A]/60 p-3 text-center transition-colors hover:border-[#D4A94F]/60 hover:bg-[#0F2A5A]/90 hover:shadow-lg focus:outline-none"
             >
               <GameArtThumb
                 slug={game.slug}

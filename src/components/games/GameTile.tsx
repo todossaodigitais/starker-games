@@ -31,7 +31,7 @@ export function GameTile({ item, onClick }: GameTileProps) {
     <button
       type="button"
       onClick={handleClick}
-      className="group flex flex-col items-center rounded-2xl border border-[#A9B4C7]/20 bg-[#0F2A5A]/60 p-2.5 text-center transition-all hover:-translate-y-1 hover:border-[#D4A94F]/70 hover:bg-[#0F2A5A]/90 hover:shadow-lg focus:outline-none"
+      className="group flex flex-col items-center rounded-2xl border border-[#A9B4C7]/20 bg-[#0F2A5A]/60 p-2.5 text-center transition-colors hover:border-[#D4A94F]/70 hover:bg-[#0F2A5A]/90 hover:shadow-lg focus:outline-none"
     >
       <div className="flex w-full items-center justify-between gap-1">
         <span

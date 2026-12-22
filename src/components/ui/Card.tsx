@@ -29,7 +29,7 @@ export function Card({
         : 'starker-surface';
 
   const interactiveClass = interactive
-    ? 'transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D4A94F]/55 hover:shadow-[0_14px_34px_rgba(4,10,28,0.55)]'
+    ? 'transition-all duration-200 hover:border-[#D4A94F]/55 hover:shadow-[0_14px_34px_rgba(4,10,28,0.55)]'
     : '';
 
   return (

@@ -103,7 +103,7 @@ export function CheckersBoard({ state, mode, onMove }: CheckersBoardProps) {
                       piece.color === 'ivory'
                         ? 'border-[#D5C7AE] bg-gradient-to-br from-[#FFFDF8] via-[#F0E6D2] to-[#CFC0A6] text-[#9A7427]'
                         : 'border-[#475569] bg-gradient-to-br from-[#334155] via-[#1E293B] to-[#0B0F19] text-[#F5D37A]'
-                    } ${isSelected ? 'scale-105' : ''}`}
+                    } ${isSelected ? 'brightness-110' : ''}`}
                   >
                     {piece.king ? <Crown className="h-4 w-4 sm:h-5 sm:w-5" /> : null}
                   </span>

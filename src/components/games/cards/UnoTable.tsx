@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Layers } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import type { AiDifficulty } from '@/games/difficulty';
 import {
   canPlayUnoCard,
   chooseAiUnoAction,
@@ -23,68 +24,85 @@ const COLOR_DOTS: Record<UnoColor, string> = {
   blue: 'bg-[#38BDF8]',
 };
 
-export function UnoTable() {
+export function UnoTable({
+  difficulty = 'medio',
+  mode = 'ai',
+}: {
+  difficulty?: AiDifficulty;
+  mode?: 'ai' | 'local';
+}) {
   const [state, setState] = useState<UnoState>(() => createUnoMatch());
   const [wildCardId, setWildCardId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (state.winner !== null || state.turn !== 1) return;
+    if (mode !== 'ai' || state.winner !== null || state.turn !== 1) return;
 
     const timeout = window.setTimeout(() => {
       setState((prev) => {
         if (prev.turn !== 1 || prev.winner !== null) return prev;
-        const action = chooseAiUnoAction(prev);
+        const action = chooseAiUnoAction(prev, difficulty);
         if (!action) return drawUnoCard(prev, 1);
         return playUnoCard(prev, 1, action.cardId, action.chosenColor);
       });
     }, 800);
 
     return () => window.clearTimeout(timeout);
-  }, [state]);
+  }, [state, mode, difficulty]);
 
-  const humanTurn = state.turn === 0 && state.winner === null;
+  const isLocal = mode === 'local';
+  const names: [string, string] = isLocal ? ['Jogador 1', 'Jogador 2'] : ['Você', 'IA Starker'];
+  const humanTurn = state.winner === null && (isLocal || state.turn === 0);
+  const viewerSeat: 0 | 1 = isLocal ? state.turn : 0;
+  const rivalSeat: 0 | 1 = (viewerSeat === 0 ? 1 : 0) as 0 | 1;
+  const viewerHand = state.hands[viewerSeat];
+  const rivalHand = state.hands[rivalSeat];
   const top = topUnoCard(state);
-  const playable = state.hands[0].filter((card) => canPlayUnoCard(state, card));
+  const playable = viewerHand.filter((card) => canPlayUnoCard(state, card));
 
   const handlePlay = (cardId: string, color?: UnoColor) => {
     if (!humanTurn) return;
-    const card = state.hands[0].find((item) => item.id === cardId);
+    const seat = state.turn;
+    const card = state.hands[seat].find((item) => item.id === cardId);
     if (!card) return;
     if (card.color === 'wild' && !color) {
       setWildCardId(cardId);
       return;
     }
-    setState((prev) => playUnoCard(prev, 0, cardId, color));
+    setState((prev) => playUnoCard(prev, seat, cardId, color));
     setWildCardId(null);
   };
 
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-3">
       {/* Placar */}
-      <div className="flex w-full max-w-2xl items-center justify-between rounded-xl border border-[#A9B4C7]/15 bg-[#0A183D]/70 px-3 py-1.5 text-[11px]">
+      <div className="flex w-full max-w-2xl items-center justify-between gap-2 rounded-xl border border-[#A9B4C7]/15 bg-[#0A183D]/70 px-3 py-1.5 text-[11px]">
         <span className="font-semibold text-white">
-          Você: <strong className="text-[#F5D37A]">{state.hands[0].length} cartas</strong>
+          {names[0]}:{' '}
+          <strong className="text-[#F5D37A]">{state.hands[0].length} cartas</strong>
         </span>
         <Badge variant={state.turn === 0 ? 'gold' : 'navy'}>
           {state.winner !== null
-            ? state.winner === 0
-              ? 'Você venceu!'
-              : 'IA venceu!'
+            ? `${names[state.winner]} venceu!`
             : state.turn === 0
-              ? 'Sua vez'
-              : 'Vez da IA'}
+              ? isLocal
+                ? `Vez de ${names[0]}`
+                : 'Sua vez'
+              : isLocal
+                ? `Vez de ${names[1]}`
+                : 'Vez da IA'}
         </Badge>
         <span className="font-semibold text-[#A9B4C7]">
-          IA: <strong className="text-white">{state.hands[1].length}</strong>
+          {names[1]}:{' '}
+          <strong className="text-white">{state.hands[1].length} cartas</strong>
         </span>
       </div>
 
       <div className="flex w-full max-w-2xl flex-col items-center gap-3 rounded-2xl border border-[#D4A94F]/40 bg-[#173A22] p-4 shadow-xl">
         {/* Oponente */}
         <div className="flex w-full items-center justify-between">
-          <span className="text-xs font-bold text-[#F5D37A]">IA Starker</span>
+          <span className="text-xs font-bold text-[#F5D37A]">{names[rivalSeat]}</span>
           <div className="flex -space-x-3">
-            {state.hands[1].slice(0, 7).map((card) => (
+            {rivalHand.slice(0, 7).map((card) => (
               <UnoCardFace key={card.id} card={card} size="sm" />
             ))}
           </div>
@@ -108,7 +126,7 @@ export function UnoTable() {
           <button
             type="button"
             disabled={!humanTurn}
-            onClick={() => setState((prev) => drawUnoCard(prev, 0))}
+            onClick={() => setState((prev) => drawUnoCard(prev, prev.turn))}
             className="flex flex-col items-center gap-1 disabled:cursor-default"
           >
             <span className="flex h-24 w-16 items-center justify-center rounded-lg border-2 border-[#D4A94F]/60 bg-[linear-gradient(135deg,#0F2A5A,#081331)] font-display text-lg font-black text-[#D4A94F] shadow-md">
@@ -118,13 +136,15 @@ export function UnoTable() {
           </button>
         </div>
 
-        {/* Sua mão */}
+        {/* Mão de quem está jogando */}
         <div className="flex w-full items-center justify-between">
-          <span className="text-xs font-bold text-white">Sua mão</span>
+          <span className="text-xs font-bold text-white">
+            {isLocal ? `${names[viewerSeat]} — mão` : 'Sua mão'}
+          </span>
           <Badge variant="gold">{playable.length} jogáveis</Badge>
         </div>
         <div className="flex w-full flex-wrap justify-center gap-1.5">
-          {state.hands[0].map((card) => (
+          {viewerHand.map((card) => (
             <UnoCardFace
               key={card.id}
               card={card}
@@ -156,7 +176,13 @@ export function UnoTable() {
       ) : null}
 
       {state.winner !== null ? (
-        <Button variant="premium" onClick={() => setState(createUnoMatch())}>
+        <Button
+          variant="premium"
+          onClick={() => {
+            setState(createUnoMatch());
+            setWildCardId(null);
+          }}
+        >
           Nova partida
         </Button>
       ) : (

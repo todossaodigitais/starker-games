@@ -28,6 +28,13 @@
     font-family: var(--font-display);
   }
 
+  button,
+  a[href],
+  [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   button:not(:disabled),
   a[href],
   [role="button"] {

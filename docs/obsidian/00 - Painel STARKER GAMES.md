@@ -12,6 +12,14 @@ updated: 2026-12-21
 
 ## Estado Atual e Próximo Passo
 
+- **Regras em todos os jogos + modal de preparação padronizado + jogos de cartas com IA por nível (2026-12-21)** — rodada de correções de clique, padronização e conteúdo:
+  - **Ver regras em todos os 39 jogos:** novo `src/data/gameRules.ts` com objetivo, jogadores, duração, seções e dicas do clube para os 39 títulos (incluindo os ainda não funcionais), com textos reescritos do zero. Novo `src/components/games/GameRulesModal.tsx` exibe as regras; acesso pelo modal de preparação (botão "Ver regras"), pelo cabeçalho da partida (ícone de livro), pelo menu de ações ("Ver regras do jogo") e pelo painel de jogos "Em desenvolvimento".
+  - **Modal de preparação padrão em todo jogo:** `GameActionModal.tsx` agora abre o mesmo padrão (modo, quantidade de jogadores, nível de IA, regras extras como grade/relógio/meta/saldo inicial e salas online) para todos os jogos, inclusive os indisponíveis (controles desabilitados + aviso de roadmap) e jogos solo (rótulos "Solo" / "Partida solo"). Níveis de IA são filtrados por jogo; salas online aparecem quando o jogo suporta.
+  - **Jogos de cartas:** UNO, Truco e Pares de 3 passam a ter níveis de IA (Fácil / Médio / Avançado) e modo **Local** (dois jogadores no mesmo aparelho), com `mode` propagado ao `CardGameTable` e reset de partida ao trocar configuração.
+  - **Correção dos bugs de clique (Ligar 4, UNO, cartas e tabuleiros):** removidos transformações `active:scale-*`/hover que quebravam o hit-testing e geravam flicker; feedback por brilho, anel, borda e sombra, com `touch-action: manipulation` em `src/styles/index.css`.
+  - **Nomes neutros no catálogo:** "Reversi", "Ligar 4", "Clássicos 32 Bits", "Clássicos 3D", "Clássicos 64 Bits", "Clássicos 16 Bits", "Clássicos Arcade", "Mercado Imobiliário", "Jornada da Vida" e "Mistério Starker"; artes, textos e código próprios, regras apenas públicas.
+  - **Validação:** `npm test` com **49 testes passando**, `npm run build` OK e verificação CDP com **33/33** (modal padrão e regras nos 39 jogos, cliques reais em Ligar 4, UNO/Truco/Pares em IA e Local, jogo em desenvolvimento, sem overflow em 360/390/1280px).
+
 - **Ligar 4 e Reversi jogáveis (2026-12-21)** — dois clássicos de regras públicas adicionados ao clube, com código próprio em `src/games/` (sem copiar implementações de terceiros):
   - **Ligar 4:** tabuleiro 7×6, peças soltas por coluna, vitória em linha de quatro (horizontal, vertical ou diagonal), IA Fácil/Médio/Avançado, modos Contra IA e Local, salvar/retomar offline.
   - **Reversi:** tabuleiro 8×8 com quatro peças centrais, virada de peças cercadas, passe automático quando o rival não tem jogada, fim por tabuleiro cheio ou sem jogadas, IA Fácil/Médio/Avançado, modos Contra IA e Local, salvar/retomar offline.
@@ -36,8 +44,9 @@ updated: 2026-12-21
 - **Navegação Jogos (2026-12-20):** cada card de coleção abre uma tela própria em `/jogos/:collectionId` com todos os jogos daquela coleção; o botão voltar não empilha histórico e, no Android, volta pelas telas até a Home, avisa na primeira pressão e sai do app na segunda (plugin `@capacitor/app`), sem retornar ao login.
 - **Entrega anterior (2026-12-20):** Home enxuta com 3 blocos principais — **Continue Jogando** (modal com todas as partidas salvas para retomar de onde parou), **Amigos Online** (card que leva à comunidade) e **Jogos Populares** (caixa que abre todos os jogos populares). Removidos da Home os cards da Copa Clube Starker (Dominó & Xadrez, inclusive o slide do banner de destaque) e da Loja do App & Cosméticos (a loja continua acessível pelo menu e rota `/loja`). Ordem da Home definida pelo usuário: **Continue Jogando → Jogos Populares → Amigos Online**.
 - **Build e Testes verificados:**
-  - `npm test` passou com código `0` (46 testes unitários em `tests/games/` e `tests/offline/`, `46 pass`, `0 fail`).
+  - `npm test` passou com código `0` (49 testes unitários em `tests/games/` e `tests/offline/`, `49 pass`, `0 fail`).
   - `npm run build` (`tsc -b && vite build`) passou com código `0` (`dist/` gerado com sucesso).
+  - Verificação CDP (Chrome headless) com 33/33 checagens: 39 jogos abrindo o modal padrão com regras, cliques reais em cartas/tabuleiros e responsividade em 360×800, 390×844 e 1280×800.
 - **Publicação no GitHub (2026-12-17):**
   - Repositório público criado em `https://github.com/todossaodigitais/starker-games` (branch `master`, remoto `origin`).
   - `scripts/sync-obsidian.mjs` passou a resolver o caminho do Vault com `os.homedir()`, mantendo compatibilidade com `STARKER_OBSIDIAN_DIR`.

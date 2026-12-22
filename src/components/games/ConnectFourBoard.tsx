@@ -55,7 +55,7 @@ export function ConnectFourBoard({ state, mode, onDrop }: ConnectFourBoardProps)
                   disabled={!canPlay || full}
                   aria-label={`Linha ${row + 1}, coluna ${col + 1}`}
                   className={`relative flex aspect-square items-center justify-center rounded-full border border-[#061024]/70 bg-[#081331]/85 shadow-[inset_0_3px_7px_rgba(0,0,0,0.7)] transition ${
-                    canPlay && !full ? 'hover:bg-[#0C1B40] active:scale-95' : ''
+                    canPlay && !full ? 'hover:bg-[#0C1B40] active:bg-[#143163]' : ''
                   }`}
                 >
                   {cell !== null ? (

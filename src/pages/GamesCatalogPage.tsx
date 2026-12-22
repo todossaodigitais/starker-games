@@ -64,9 +64,9 @@ export function GamesCatalogPage() {
   };
 
   const handleItemClick = (item: GameCollectionItem) => {
-    const catalogGame = item.slug
-      ? GAMES_CATALOG.find((game) => game.slug === item.slug)
-      : undefined;
+    const catalogGame = GAMES_CATALOG.find(
+      (game) => game.slug === item.slug || game.id === item.id || game.slug === item.id
+    );
 
     if (catalogGame) {
       setSelectedGame(catalogGame);

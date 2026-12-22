@@ -1,3 +1,4 @@
+import { pickRandom, type AiDifficulty } from './difficulty.ts';
 import { shuffleCards } from './cards.ts';
 
 export type UnoColor = 'red' | 'yellow' | 'green' | 'blue';
@@ -222,31 +223,55 @@ export function drawUnoCard(state: UnoState, playerIndex: 0 | 1): UnoState {
 }
 
 export function chooseAiUnoAction(
-  state: UnoState
+  state: UnoState,
+  difficulty: AiDifficulty = 'medio'
 ): { cardId: string; chosenColor?: UnoColor } | null {
   const hand = state.hands[1];
   const playable = hand.filter((card) => canPlayUnoCard(state, card));
   if (playable.length === 0) return null;
 
-  const priority = (card: UnoCard) => {
-    if (card.value === 'draw2' || card.value === 'wild4') return 3;
-    if (card.value === 'skip' || card.value === 'reverse') return 2;
-    if (card.color === 'wild') return 1;
-    return 0;
-  };
-
-  const sorted = [...playable].sort((a, b) => priority(b) - priority(a));
-  const card = sorted[0];
-
-  let chosenColor: UnoColor | undefined;
-  if (card.color === 'wild') {
+  const chooseColor = (): UnoColor => {
+    if (difficulty === 'facil') return pickRandom(UNO_COLORS) ?? 'red';
     const counts: Record<UnoColor, number> = { red: 0, yellow: 0, green: 0, blue: 0 };
     for (const item of hand) {
       if (item.color !== 'wild') counts[item.color] += 1;
     }
-    chosenColor = (Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ??
+    return (Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ??
       'red') as UnoColor;
+  };
+
+  if (difficulty === 'facil') {
+    const card = pickRandom(playable)!;
+    return {
+      cardId: card.id,
+      chosenColor: card.color === 'wild' ? chooseColor() : undefined,
+    };
   }
 
-  return { cardId: card.id, chosenColor };
+  let card: UnoCard;
+  if (difficulty === 'avancado') {
+    // Oponente perto de zerar a mão: prioriza cartas que atrasam o rival.
+    const pressure = state.hands[0].length <= 3 || hand.length <= 3;
+    const score = (item: UnoCard) => {
+      if (item.value === 'wild4') return pressure ? 6 : 2;
+      if (item.value === 'draw2') return pressure ? 5 : 4;
+      if (item.value === 'skip' || item.value === 'reverse') return pressure ? 4 : 3;
+      if (item.color === 'wild') return pressure ? 1 : 3;
+      return pressure ? 3 : 4;
+    };
+    card = [...playable].sort((a, b) => score(b) - score(a))[0];
+  } else {
+    const priority = (item: UnoCard) => {
+      if (item.value === 'draw2' || item.value === 'wild4') return 3;
+      if (item.value === 'skip' || item.value === 'reverse') return 2;
+      if (item.color === 'wild') return 1;
+      return 0;
+    };
+    card = [...playable].sort((a, b) => priority(b) - priority(a))[0];
+  }
+
+  return {
+    cardId: card.id,
+    chosenColor: card.color === 'wild' ? chooseColor() : undefined,
+  };
 }

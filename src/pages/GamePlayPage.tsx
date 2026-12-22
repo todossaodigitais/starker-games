@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  BookOpen,
   Clock,
   Flag,
   History,
@@ -18,6 +19,7 @@ import { ConnectFourBoard } from '@/components/games/ConnectFourBoard';
 import { Game3DTable } from '@/components/games/Game3DTable';
 import { DominoBoard } from '@/components/games/DominoBoard';
 import { DotsAndBoxesBoard } from '@/components/games/DotsAndBoxesBoard';
+import { GameRulesModal } from '@/components/games/GameRulesModal';
 import { ReversiBoard } from '@/components/games/ReversiBoard';
 import { TicTacToeBoard } from '@/components/games/TicTacToeBoard';
 import { Avatar } from '@/components/ui/Avatar';
@@ -107,7 +109,14 @@ export function GamePlayPage() {
 
   // Configuração escolhida na tela de opções do jogo (modo, jogadores e regras)
   const requestedMode: 'ai' | 'local' = searchParams.get('modo') === 'local' ? 'local' : 'ai';
-  const requestedPlayers = Math.min(4, Math.max(2, Number(searchParams.get('jogadores')) || 2));
+  const rawRequestedPlayers = Number(searchParams.get('jogadores'));
+  const requestedPlayers = Math.min(
+    4,
+    Math.max(
+      1,
+      Number.isFinite(rawRequestedPlayers) && rawRequestedPlayers >= 1 ? rawRequestedPlayers : 2
+    )
+  );
   const aiDifficulty = parseAiDifficulty(searchParams.get('nivel'));
 
   const setupValue = (id: string): string | null => {
@@ -133,6 +142,8 @@ export function GamePlayPage() {
   }>({ open: false, title: '', summary: '' });
   const [menuOpen, setMenuOpen] = useState(false);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [cardResetKey, setCardResetKey] = useState(0);
 
   // Modos definidos na preparação da partida (não mudam durante o jogo)
   const tttMode = requestedMode;
@@ -199,6 +210,8 @@ export function GamePlayPage() {
     setSeconds(0);
     setHistory([]);
     recordedFinishRef.current = false;
+    setRulesOpen(false);
+    setCardResetKey((key) => key + 1);
     setResultModal({ open: false, title: '', summary: '' });
 
     const saved = loadOfflineMatch<Record<string, unknown>>(game.slug);
@@ -1042,11 +1055,21 @@ export function GamePlayPage() {
               type="button"
               onClick={handleSaveOffline}
               title="Salvar partida localmente"
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#A9B4C7]/20 bg-[#0F2A5A]/80 text-[#F5D37A] transition hover:border-[#D4A94F]"
+              className="hidden h-10 w-10 items-center justify-center rounded-xl border border-[#A9B4C7]/20 bg-[#0F2A5A]/80 text-[#F5D37A] transition hover:border-[#D4A94F] sm:flex"
             >
               <Save className="h-5 w-5" />
             </button>
           ) : null}
+
+          <button
+            type="button"
+            onClick={() => setRulesOpen(true)}
+            title="Ver regras do jogo"
+            aria-label="Ver regras do jogo"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#A9B4C7]/20 bg-[#0F2A5A]/80 text-[#F5D37A] transition hover:border-[#D4A94F]"
+          >
+            <BookOpen className="h-5 w-5" />
+          </button>
 
           <button
             type="button"
@@ -1133,17 +1156,35 @@ export function GamePlayPage() {
               onMove={handleReversiMove}
             />
           ) : CARD_GAME_SLUGS.includes(game.slug) ? (
-            <CardGameTable slug={game.slug} difficulty={aiDifficulty} />
+            <CardGameTable
+              key={`${game.slug}-${cardResetKey}`}
+              slug={game.slug}
+              difficulty={aiDifficulty}
+              mode={requestedMode}
+            />
           ) : (
-            <div className="rounded-2xl border border-[#D4A94F]/30 bg-[#0A183D]/80 p-8 text-center max-w-md mx-auto">
+            <div className="mx-auto max-w-md rounded-2xl border border-[#D4A94F]/30 bg-[#0A183D]/80 p-6 text-center sm:p-8">
               <Trophy className="mx-auto h-10 w-10 text-[#D4A94F]" />
               <h2 className="mt-3 font-display text-lg font-bold text-white">
                 {game.name} — Em desenvolvimento
               </h2>
-              <p className="mx-auto mt-2 max-w-md text-xs text-[#A9B4C7]">
-                Vários jogos já estão jogáveis em tela cheia. Volte ao catálogo para ver o status
-                de cada título.
+              <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-[#A9B4C7]">
+                Vários jogos já estão jogáveis em tela cheia. Enquanto este título é preparado,
+                confira as regras e volte ao catálogo para ver o status de cada jogo.
               </p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<BookOpen className="h-4 w-4" />}
+                  onClick={() => setRulesOpen(true)}
+                >
+                  Ver regras
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => navigate('/jogos')}>
+                  Voltar ao catálogo
+                </Button>
+              </div>
             </div>
           )}
           </Game3DTable>
@@ -1193,10 +1234,22 @@ export function GamePlayPage() {
               <Button
                 variant="secondary"
                 size="sm"
+                leftIcon={<BookOpen className="h-4 w-4" />}
+                onClick={() => {
+                  setMenuOpen(false);
+                  setRulesOpen(true);
+                }}
+              >
+                Ver regras do jogo
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
                 leftIcon={<RotateCcw className="h-4 w-4" />}
                 onClick={() => {
                   setMenuOpen(false);
-                  if (game.slug === 'jogo-da-velha') resetTicTacToe();
+                  if (CARD_GAME_SLUGS.includes(game.slug)) setCardResetKey((key) => key + 1);
+                  else if (game.slug === 'jogo-da-velha') resetTicTacToe();
                   else if (game.slug === 'pontos-e-quadrados') resetDots();
                   else if (game.slug === 'domino') resetDomino();
                   else if (game.slug === 'xadrez') resetChess();
@@ -1258,6 +1311,13 @@ export function GamePlayPage() {
         </div>
       </Modal>
 
+      {/* Regras do jogo */}
+      <GameRulesModal
+        slug={game.slug}
+        open={rulesOpen}
+        onClose={() => setRulesOpen(false)}
+      />
+
       {/* Modal de Confirmação de Saída */}
       <Modal
         open={exitConfirmOpen}
@@ -1310,7 +1370,8 @@ export function GamePlayPage() {
             <Button
               variant="premium"
               onClick={() => {
-                if (game.slug === 'jogo-da-velha') resetTicTacToe();
+                if (CARD_GAME_SLUGS.includes(game.slug)) setCardResetKey((key) => key + 1);
+                else if (game.slug === 'jogo-da-velha') resetTicTacToe();
                 else if (game.slug === 'pontos-e-quadrados') resetDots();
                 else if (game.slug === 'domino') resetDomino(dominoState.targetScore, true);
                 else if (game.slug === 'xadrez') resetChess();

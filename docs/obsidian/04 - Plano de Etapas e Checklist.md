@@ -26,7 +26,7 @@ Voltar ao [[00 - Painel STARKER GAMES]] | Ver [[05 - Registro de Alteracoes (Cha
 - [x] Home completa (`HomePage`: Banner carrossel, Continue jogando, Jogos populares, Salas abertas, Amigos online, Starker Arena, Minha evolução, Loja em destaque, Novidades + Modal de criação de sala)
 - [x] Home enxuta (2026-12-20): Continue Jogando com lista de partidas salvas, Amigos Online como card principal e Jogos Populares em caixa clicável; removidos os cards da Copa Clube Starker e da Loja de Cosméticos da Home
 - [x] Tela dedicada por coleção de jogos (2026-12-20): rota `/jogos/:collectionId`, prévia de 2 jogos no catálogo, botão voltar sem histórico infinito e fluxo de saída do Android com aviso na Home
-- [x] Menu Jogos em cards de coleções (2026-12-20): 10 coleções (Tabuleiro Clássico, Cartas & Baralho, Retrô & Videogames Antigos, Lógica & Raciocínio, Diversos & Arena, Festa & Blefe, Palavras, Puzzle & Arcade, Imobiliário & Negócios e Duelos Solo), com 38 títulos, contagem de jogadores, modalidades e filtros de busca Online/Offline; cada card mostra 2 jogos em prévia com "Ver todos os jogos" para expandir
+- [x] Menu Jogos em cards de coleções (2026-12-20): 10 coleções (Tabuleiro Clássico, Cartas & Baralho, Retrô & Videogames Antigos, Lógica & Raciocínio, Diversos & Arena, Festa & Blefe, Palavras, Puzzle & Arcade, Imobiliário & Negócios e Duelos Solo), com 39 títulos, contagem de jogadores, modalidades e filtros de busca Online/Offline; cada card mostra 2 jogos em prévia com "Ver todos os jogos" para expandir
 - [x] Catálogo de Jogos completo (`GamesCatalogPage`: busca, categorias, filtros Online/Offline, status Disponível / Em breve / Em desenvolvimento, ações Jogar e Criar Sala)
 - [x] Todas as rotas das 10 áreas principais + Premium + Security + Institucional + Super Admin conectadas em `src/routes/AppRoutes.tsx`
 
@@ -46,6 +46,11 @@ Voltar ao [[00 - Painel STARKER GAMES]] | Ver [[05 - Registro de Alteracoes (Cha
 - [x] Tabuleiros responsivos em tela cheia (2026-12-20): Xadrez, Jogo da Velha, Super Velha e Pontos e Quadrados escalam ao espaço disponível sem corte
 - [x] Ligar 4 jogável (2026-12-21): `connectFourEngine.ts` + `ConnectFourBoard.tsx` com tabuleiro 7×6, detecção de quatro em linha, IA Fácil/Médio/Avançado, modos IA/Local, salvar/retomar e resultado
 - [x] Reversi jogável (2026-12-21): `reversiEngine.ts` + `ReversiBoard.tsx` com tabuleiro 8×8, virada de peças, passe automático, fim de partida, IA Fácil/Médio/Avançado, modos IA/Local, salvar/retomar e resultado
+- [x] Regras para todos os 39 jogos (2026-12-21): `src/data/gameRules.ts` + `GameRulesModal.tsx`, com acesso no modal de preparação, no cabeçalho da partida, no menu e no painel de jogos em desenvolvimento
+- [x] Modal de preparação padronizado em todos os jogos (2026-12-21): modos, jogadores, níveis de IA por jogo, regras extras e salas; jogos indisponíveis exibem controles desabilitados com aviso do roadmap
+- [x] Jogos de cartas com níveis de IA e modo Local (2026-12-21): UNO, Truco e Pares de 3 com Fácil/Médio/Avançado e hot-seat
+- [x] Correção dos bugs de clique (2026-12-21): remoção de transforms de hover/active em clicáveis de tabuleiros e cartas
+- [x] Catálogo com nomes neutros e 39 itens (2026-12-21): Reversi, Ligar 4, Clássicos 32 Bits/3D/64 Bits/16 Bits/Arcade, Mercado Imobiliário, Jornada da Vida e Mistério Starker
 
 ## Etapa 4 — Comunidade e Salas
 - [x] Sistema completo de Salas e Lobby (`src/online/RoomsLobbyPage.tsx`: criação completa com senha opcional/regras/tempo e Lobby com chat demonstrativo, convite e botão Pronto)

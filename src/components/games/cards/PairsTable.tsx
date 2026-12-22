@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import type { AiDifficulty } from '@/games/difficulty';
 import {
   chooseAiPairsDiscard,
   chooseAiPairsDraw,
@@ -12,47 +13,63 @@ import {
 } from '@/games/pairsEngine';
 import { PlayingCardFace } from './CardFaces';
 
-export function PairsTable() {
+export function PairsTable({
+  difficulty = 'medio',
+  mode = 'ai',
+}: {
+  difficulty?: AiDifficulty;
+  mode?: 'ai' | 'local';
+}) {
   const [state, setState] = useState<PairsState>(() => createPairsMatch());
 
   useEffect(() => {
-    if (state.winner !== null || state.turn !== 1) return;
+    if (mode !== 'ai' || state.winner !== null || state.turn !== 1) return;
 
     const timeout = window.setTimeout(() => {
       setState((prev) => {
         if (prev.turn !== 1 || prev.winner !== null) return prev;
         if (prev.phase === 'draw') {
-          return drawPairsCard(prev, chooseAiPairsDraw(prev));
+          return drawPairsCard(prev, chooseAiPairsDraw(prev, difficulty));
         }
-        const cardId = chooseAiPairsDiscard(prev);
+        const cardId = chooseAiPairsDiscard(prev, difficulty);
         return cardId ? discardPairsCard(prev, cardId) : prev;
       });
     }, 700);
 
     return () => window.clearTimeout(timeout);
-  }, [state]);
+  }, [state, mode, difficulty]);
 
-  const human = state.seats[0];
-  const ai = state.seats[1];
-  const isHumanTurn = state.turn === 0 && state.winner === null;
+  const isLocal = mode === 'local';
+  const names: [string, string] = isLocal ? ['Jogador 1', 'Jogador 2'] : ['Você', 'IA Starker'];
+  const viewerSeat = isLocal ? state.turn : 0;
+  const rivalSeat = viewerSeat === 0 ? 1 : 0;
+  const viewer = state.seats[viewerSeat];
+  const rival = state.seats[rivalSeat];
+  const humanTurn = state.winner === null && (isLocal || state.turn === 0);
   const topDiscard = state.discard[state.discard.length - 1];
 
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-3">
       {/* Placar */}
-      <div className="flex w-full max-w-xl items-center justify-between rounded-xl border border-[#A9B4C7]/15 bg-[#0A183D]/70 px-3 py-1.5 text-[11px]">
+      <div className="flex w-full max-w-xl items-center justify-between gap-2 rounded-xl border border-[#A9B4C7]/15 bg-[#0A183D]/70 px-3 py-1.5 text-[11px]">
         <span className="font-semibold text-white">
-          Você: <strong className="text-[#F5D37A]">{countPairs(human.hand)}/3 pares</strong>
+          {names[0]}:{' '}
+          <strong className="text-[#F5D37A]">{countPairs(state.seats[0].hand)}/3 pares</strong>
         </span>
         <Badge variant={state.turn === 0 ? 'gold' : 'navy'}>
           {state.winner !== null
-            ? 'Partida encerrada'
+            ? `${names[state.winner]} venceu!`
             : state.turn === 0
-              ? 'Sua vez'
-              : 'Vez da IA'}
+              ? isLocal
+                ? `Vez de ${names[0]}`
+                : 'Sua vez'
+              : isLocal
+                ? `Vez de ${names[1]}`
+                : 'Vez da IA'}
         </Badge>
         <span className="font-semibold text-[#A9B4C7]">
-          IA: <strong className="text-white">{countPairs(ai.hand)}/3</strong>
+          {names[1]}:{' '}
+          <strong className="text-white">{countPairs(state.seats[1].hand)}/3</strong>
         </span>
       </div>
 
@@ -60,11 +77,11 @@ export function PairsTable() {
       <div className="w-full max-w-xl rounded-2xl border border-[#D4A94F]/40 bg-[#173A22] p-4 shadow-xl">
         {/* Oponente */}
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-[#F5D37A]">IA Starker</span>
-          <Badge variant="navy">{ai.hand.length} cartas</Badge>
+          <span className="text-xs font-bold text-[#F5D37A]">{names[rivalSeat]}</span>
+          <Badge variant="navy">{rival.hand.length} cartas</Badge>
         </div>
         <div className="mt-1.5 flex justify-center gap-1">
-          {ai.hand.map((card) => (
+          {rival.hand.map((card) => (
             <PlayingCardFace key={card.id} hidden size="sm" />
           ))}
         </div>
@@ -73,7 +90,7 @@ export function PairsTable() {
         <div className="my-4 flex items-center justify-center gap-8">
           <button
             type="button"
-            disabled={!isHumanTurn || state.phase !== 'draw'}
+            disabled={!humanTurn || state.phase !== 'draw'}
             onClick={() => setState(drawPairsCard(state, 'deck'))}
             className="flex flex-col items-center gap-1 disabled:cursor-default"
           >
@@ -86,7 +103,7 @@ export function PairsTable() {
           <div className="flex flex-col items-center gap-1">
             {topDiscard ? <PlayingCardFace card={topDiscard} /> : null}
             <span className="text-[10px] text-[#A9B4C7]">Descarte</span>
-            {isHumanTurn && state.phase === 'draw' && topDiscard ? (
+            {humanTurn && state.phase === 'draw' && topDiscard ? (
               <Button
                 size="sm"
                 variant="secondary"
@@ -98,21 +115,23 @@ export function PairsTable() {
           </div>
         </div>
 
-        {/* Jogador */}
+        {/* Jogador / mão ativa */}
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-white">Você</span>
+          <span className="text-xs font-bold text-white">
+            {isLocal ? `${names[viewerSeat]} — mão` : 'Você'}
+          </span>
           <Badge variant="gold">
-            {countPairs(human.hand)} par{countPairs(human.hand) === 1 ? '' : 'es'}
+            {countPairs(viewer.hand)} par{countPairs(viewer.hand) === 1 ? '' : 'es'}
           </Badge>
         </div>
         <div className="mt-2 flex flex-wrap justify-center gap-1.5">
-          {human.hand.map((card) => (
+          {viewer.hand.map((card) => (
             <PlayingCardFace
               key={card.id}
               card={card}
-              highlight={isHumanTurn && state.phase === 'discard'}
+              highlight={humanTurn && state.phase === 'discard'}
               onClick={
-                isHumanTurn && state.phase === 'discard'
+                humanTurn && state.phase === 'discard'
                   ? () => setState(discardPairsCard(state, card.id))
                   : undefined
               }
@@ -120,7 +139,7 @@ export function PairsTable() {
           ))}
         </div>
 
-        {isHumanTurn && state.phase === 'discard' ? (
+        {humanTurn && state.phase === 'discard' ? (
           <p className="mt-2 text-center text-[11px] font-semibold text-[#F5D37A]">
             Escolha uma carta para descartar.
           </p>
@@ -131,7 +150,11 @@ export function PairsTable() {
       {state.winner !== null ? (
         <div className="flex flex-wrap items-center justify-center gap-3 rounded-xl border border-[#D4A94F]/40 bg-[#0A183D] px-4 py-2.5">
           <p className="font-display text-sm font-bold text-white">
-            {state.winner === 0 ? 'Você formou 3 pares e venceu!' : 'A IA venceu com 3 pares.'}
+            {isLocal
+              ? `${names[state.winner]} formou 3 pares e venceu!`
+              : state.winner === 0
+                ? 'Você formou 3 pares e venceu!'
+                : 'A IA formou 3 pares e venceu.'}
           </p>
           <Button size="sm" variant="premium" onClick={() => setState(createPairsMatch())}>
             Nova partida
@@ -141,6 +164,7 @@ export function PairsTable() {
 
       <p className="max-w-md text-center text-[10px] text-[#A9B4C7]">
         Compre uma carta e descarte outra: quem formar 3 pares primeiro vence.
+        {isLocal ? ' No modo local, cada jogador joga a própria mão na sua vez.' : ''}
       </p>
     </div>
   );

@@ -1,3 +1,4 @@
+import { pickRandom, type AiDifficulty } from './difficulty.ts';
 import { createPlayingDeck, shuffleCards, type PlayingCard } from './cards.ts';
 
 export interface PairsSeat {
@@ -119,15 +120,24 @@ export function discardPairsCard(state: PairsState, cardId: string): PairsState 
   };
 }
 
-export function chooseAiPairsDraw(state: PairsState): 'deck' | 'discard' {
+export function chooseAiPairsDraw(
+  state: PairsState,
+  difficulty: AiDifficulty = 'medio'
+): 'deck' | 'discard' {
   const top = state.discard[state.discard.length - 1];
   if (!top) return 'deck';
+  if (difficulty === 'facil') {
+    return pickRandom(['deck', 'discard'] as const) ?? 'deck';
+  }
   const hand = state.seats[state.turn].hand;
   const sameRank = hand.filter((card) => card.rank === top.rank).length;
   return sameRank % 2 === 1 ? 'discard' : 'deck';
 }
 
-export function chooseAiPairsDiscard(state: PairsState): string | null {
+export function chooseAiPairsDiscard(
+  state: PairsState,
+  difficulty: AiDifficulty = 'medio'
+): string | null {
   const hand = state.seats[state.turn].hand;
   if (hand.length === 0) return null;
 
@@ -136,7 +146,20 @@ export function chooseAiPairsDiscard(state: PairsState): string | null {
     counts.set(card.rank, (counts.get(card.rank) ?? 0) + 1);
   }
 
+  if (difficulty === 'facil') {
+    return pickRandom(hand)?.id ?? null;
+  }
+
   const withoutPair = hand.filter((card) => (counts.get(card.rank) ?? 0) % 2 === 1);
+
+  if (difficulty === 'avancado') {
+    // Evita desmontar trincas: descarta primeiro uma carta órfã (contagem 1).
+    const oddPool = withoutPair.length > 0 ? withoutPair : hand;
+    const minCount = Math.min(...oddPool.map((card) => counts.get(card.rank) ?? 0));
+    const safest = oddPool.filter((card) => (counts.get(card.rank) ?? 0) === minCount);
+    return pickRandom(safest)?.id ?? safest[0]?.id ?? null;
+  }
+
   const pool = withoutPair.length > 0 ? withoutPair : hand;
   return pool[Math.floor(Math.random() * pool.length)].id;
 }

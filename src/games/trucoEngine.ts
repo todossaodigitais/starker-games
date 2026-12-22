@@ -1,3 +1,4 @@
+import { pickRandom, type AiDifficulty } from './difficulty.ts';
 import { createPlayingDeck, shuffleCards, type PlayingCard } from './cards.ts';
 
 const TRUCO_STRENGTH: Record<string, number> = {
@@ -222,25 +223,45 @@ export function trucoHandStrength(hand: PlayingCard[]): number {
   return hand.reduce((sum, card) => sum + cardStrength(card), 0);
 }
 
-export function aiWantsToCallTruco(state: TrucoState): boolean {
+export function aiWantsToCallTruco(
+  state: TrucoState,
+  difficulty: AiDifficulty = 'medio'
+): boolean {
   if (!canCallTruco(state, 1)) return false;
   const strength = trucoHandStrength(state.hands[1]);
+  if (difficulty === 'facil') return strength >= 22 && Math.random() < 0.25;
+  if (difficulty === 'avancado') return strength >= 15 && Math.random() < 0.75;
   return strength >= 18 && Math.random() < 0.65;
 }
 
-export function aiAcceptsTruco(state: TrucoState): boolean {
+export function aiAcceptsTruco(
+  state: TrucoState,
+  difficulty: AiDifficulty = 'medio'
+): boolean {
   const strength = trucoHandStrength(state.hands[1]);
+  if (difficulty === 'facil') return strength >= 21 || Math.random() < 0.15;
+  if (difficulty === 'avancado') return strength >= 14 || Math.random() < 0.3;
   return strength >= 16 || Math.random() < 0.25;
 }
 
-export function chooseAiTrucoCard(state: TrucoState): string | null {
+export function chooseAiTrucoCard(
+  state: TrucoState,
+  difficulty: AiDifficulty = 'medio'
+): string | null {
   const hand = state.hands[1];
   if (hand.length === 0) return null;
+
+  if (difficulty === 'facil') {
+    return pickRandom(hand)?.id ?? null;
+  }
 
   const opponentCard = state.table[0];
   const sorted = [...hand].sort((a, b) => cardStrength(a) - cardStrength(b));
 
   if (!opponentCard) {
+    // Avançado abre com a carta mais forte para garantir a rodada;
+    // médio guarda as fortes e sai com uma carta intermediária.
+    if (difficulty === 'avancado') return sorted[sorted.length - 1]?.id ?? sorted[0].id;
     return sorted[Math.floor(sorted.length / 2)]?.id ?? sorted[0].id;
   }
 

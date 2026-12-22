@@ -64,7 +64,11 @@ export function PlayingCardFace({
 
   const base = `${SIZE_CLASSES[size]} relative flex items-center justify-center rounded-lg border bg-[#FFFDF8] shadow-md transition ${
     highlight ? 'border-[#D4A94F] ring-2 ring-[#D4A94F]/50' : 'border-[#A9B4C7]/40'
-  } ${onClick ? 'cursor-pointer hover:-translate-y-1 disabled:cursor-default disabled:hover:translate-y-0' : ''}`;
+  } ${
+    onClick
+      ? 'cursor-pointer hover:border-[#D4A94F] hover:shadow-[0_6px_16px_rgba(212,169,79,0.45)] hover:brightness-105 active:brightness-95 disabled:cursor-default disabled:hover:border-[#A9B4C7]/40 disabled:hover:shadow-md disabled:hover:brightness-100'
+      : ''
+  }`;
 
   if (onClick) {
     return (
@@ -104,7 +108,9 @@ export function UnoCardFace({
   const className = `${SIZE_CLASSES[size]} relative flex flex-col items-center justify-center rounded-lg border-2 bg-gradient-to-br font-display font-black text-white shadow-md transition ${
     UNO_CARD_STYLES[card.color]
   } ${highlight ? 'ring-2 ring-[#F5D37A]' : ''} ${
-    onClick ? 'cursor-pointer hover:-translate-y-1 disabled:cursor-default disabled:hover:translate-y-0' : ''
+    onClick
+      ? 'cursor-pointer hover:ring-2 hover:ring-[#F5D37A] hover:brightness-110 active:brightness-95 disabled:cursor-default disabled:hover:ring-0 disabled:hover:brightness-100'
+      : ''
   }`;
 
   const content = (

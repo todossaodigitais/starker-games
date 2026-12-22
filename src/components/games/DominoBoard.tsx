@@ -473,7 +473,7 @@ export function DominoBoard({
               title={canDraw ? 'Comprar pedra do monte' : 'Monte indisponível agora'}
               className={`group flex items-center gap-1.5 rounded-xl border px-2 py-1.5 transition-all ${
                 canDraw
-                  ? 'border-[#F5D37A] bg-[#103D2A] text-white shadow-[0_0_15px_rgba(245,211,122,0.4)] animate-pulse hover:scale-105'
+                  ? 'border-[#F5D37A] bg-[#103D2A] text-white shadow-[0_0_15px_rgba(245,211,122,0.4)] animate-pulse hover:brightness-110'
                   : 'border-white/15 bg-[#061810]/60 text-[#A9B4C7] opacity-70'
               }`}
             >
@@ -537,7 +537,7 @@ export function DominoBoard({
                   onClick={() => handleTileClick(tile)}
                   className={`group relative flex cursor-pointer flex-col items-center rounded-xl border-2 p-1 transition-all duration-200 ${
                     playable
-                      ? 'border-[#D4A94F] bg-gradient-to-b from-[#FFFFF8] to-[#E9DFCE] shadow-[0_6px_16px_rgba(0,0,0,0.5)] hover:-translate-y-4 hover:shadow-[0_12px_24px_rgba(212,169,79,0.5)] active:scale-95'
+                      ? 'border-[#D4A94F] bg-gradient-to-b from-[#FFFFF8] to-[#E9DFCE] shadow-[0_6px_16px_rgba(0,0,0,0.5)] hover:border-[#F5D37A] hover:shadow-[0_12px_24px_rgba(212,169,79,0.5)] active:brightness-95'
                       : 'cursor-not-allowed border-[#A9B4C7]/20 bg-[#E2D9C8] opacity-50'
                   } ${isSelected ? '-translate-y-4 shadow-[0_12px_24px_rgba(212,169,79,0.6)] ring-2 ring-[#F5D37A]' : ''}`}
                 >
