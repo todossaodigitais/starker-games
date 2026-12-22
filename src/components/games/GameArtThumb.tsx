@@ -165,6 +165,36 @@ export function GameArtThumb({ slug, className = '', size = 'md' }: GameArtThumb
           </svg>
         );
 
+      case 'ligar-4':
+        return (
+          <svg viewBox="0 0 100 100" className="h-full w-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="100" height="100" rx="18" fill="#0B2252" />
+            <rect x="16" y="20" width="68" height="60" rx="8" fill="#12367A" stroke="#D4A94F" strokeWidth="2" />
+            {/* Quatro peças douradas em linha */}
+            {[26, 40, 54, 68].map((cx) => (
+              <circle key={cx} cx={cx} cy="50" r="5.2" fill="#F5D37A" stroke="#FBF0B9" strokeWidth="1.2" />
+            ))}
+            {/* Peças azuis */}
+            <circle cx="26" cy="66" r="5.2" fill="#38BDF8" stroke="#BAE6FD" strokeWidth="1.2" />
+            <circle cx="40" cy="66" r="5.2" fill="#38BDF8" stroke="#BAE6FD" strokeWidth="1.2" />
+            <circle cx="54" cy="66" r="5.2" fill="#38BDF8" stroke="#BAE6FD" strokeWidth="1.2" />
+            <circle cx="26" cy="34" r="5.2" fill="#38BDF8" stroke="#BAE6FD" strokeWidth="1.2" />
+          </svg>
+        );
+
+      case 'reversi':
+        return (
+          <svg viewBox="0 0 100 100" className="h-full w-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="100" height="100" rx="18" fill="#0F4025" />
+            <rect x="16" y="16" width="68" height="68" rx="8" fill="#14532D" stroke="#D4A94F" strokeWidth="2" />
+            <circle cx="34" cy="34" r="9" fill="#F0E6D2" stroke="#FFFDF8" strokeWidth="1.5" />
+            <circle cx="66" cy="34" r="9" fill="#1E293B" stroke="#475569" strokeWidth="1.5" />
+            <circle cx="34" cy="66" r="9" fill="#1E293B" stroke="#475569" strokeWidth="1.5" />
+            <circle cx="66" cy="66" r="9" fill="#F0E6D2" stroke="#FFFDF8" strokeWidth="1.5" />
+            <circle cx="50" cy="50" r="9" fill="#F5D37A" stroke="#FBF0B9" strokeWidth="1.5" />
+          </svg>
+        );
+
       default:
         // Generic elegant board emblem
         return (

@@ -1,7 +1,7 @@
 ---
 title: Plano de Etapas e Checklist
 tags: [starker-games, roadmap, checklist, etapas]
-updated: 2026-12-02
+updated: 2026-12-21
 ---
 
 # Plano de Etapas (Prompt Master Seção 30)
@@ -44,6 +44,8 @@ Voltar ao [[00 - Painel STARKER GAMES]] | Ver [[05 - Registro de Alteracoes (Cha
 - [x] Regras definidas antes da partida (2026-12-20): nível da IA, grade de Pontos e Quadrados, relógio de Xadrez, meta de Dominó e variante do Jogo da Velha no modal; controles de regra removidos de dentro da partida
 - [x] Níveis de IA Fácil / Médio / Avançado (2026-12-20) no Jogo da Velha (incluindo Super Velha), Pontos e Quadrados, Xadrez e Dominó
 - [x] Tabuleiros responsivos em tela cheia (2026-12-20): Xadrez, Jogo da Velha, Super Velha e Pontos e Quadrados escalam ao espaço disponível sem corte
+- [x] Ligar 4 jogável (2026-12-21): `connectFourEngine.ts` + `ConnectFourBoard.tsx` com tabuleiro 7×6, detecção de quatro em linha, IA Fácil/Médio/Avançado, modos IA/Local, salvar/retomar e resultado
+- [x] Reversi jogável (2026-12-21): `reversiEngine.ts` + `ReversiBoard.tsx` com tabuleiro 8×8, virada de peças, passe automático, fim de partida, IA Fácil/Médio/Avançado, modos IA/Local, salvar/retomar e resultado
 
 ## Etapa 4 — Comunidade e Salas
 - [x] Sistema completo de Salas e Lobby (`src/online/RoomsLobbyPage.tsx`: criação completa com senha opcional/regras/tempo e Lobby com chat demonstrativo, convite e botão Pronto)

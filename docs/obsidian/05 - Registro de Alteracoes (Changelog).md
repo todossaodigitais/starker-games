@@ -12,6 +12,51 @@ Voltar ao [[00 - Painel STARKER GAMES]] | Ver [[04 - Plano de Etapas e Checklist
 
 ---
 
+## [2026-12-21] Sessão 22 — Ligar 4 e Reversi Jogáveis
+
+### O que foi feito
+- **Ligar 4 (Quatro em Linha):**
+  - `src/games/connectFourEngine.ts` (novo): tabuleiro 7×6, queda de peças por coluna, detecção de vitória em linha de quatro (horizontal, vertical e diagonais), empate por tabuleiro cheio e histórico de lances.
+  - IA própria com três níveis: Fácil (aleatória), Médio (ganha se puder, bloqueia ameaça imediata e valoriza colunas centrais) e Avançado (busca minimax com poda alfa-beta, profundidade 4 e avaliação de janelas de quatro).
+  - `src/components/games/ConnectFourBoard.tsx` (novo): tabuleiro azul com moldura dourada, indicadores de coluna, destaque da última peça e da linha vencedora; áreas de toque na coluna inteira.
+- **Reversi (não usar o nome Othello, que é marca registrada):**
+  - `src/games/reversiEngine.ts` (novo): tabuleiro 8×8 com quatro peças cruzadas no centro, regra de cerco/virada em oito direções, passes automáticos e encerramento por tabuleiro cheio ou ausência de jogadas.
+  - IA própria com três níveis: Fácil (aleatória), Médio (pesos posicionais + peças viradas) e Avançado (pesos de cantos/bordas, mobilidade e resposta do oponente).
+  - `src/components/games/ReversiBoard.tsx` (novo): tabuleiro verde-feltro com peças escuras/claras, pontos dourados nas jogadas legais, destaque da última jogada e placar compacto.
+- **Integração:**
+  - `src/pages/GamePlayPage.tsx`: estados, efeitos de IA, cronômetro, histórico, salvar/retomar offline, resultado, faixas de placar e renderização dos dois novos tabuleiros.
+  - `src/services/demoData.ts`: **Ligar 4** e **Reversi** adicionados ao catálogo como **Disponível** com modos Contra IA / Local / Online e níveis de IA; Reversi incluído em Tabuleiro Clássico e Ligar 4 promovido em Puzzle & Arcade.
+  - `src/components/games/GameArtThumb.tsx` e `GameCoverArt.tsx`: artes vetoriais próprias para os dois jogos.
+- **Regras consultadas apenas como referência** (Wikipedia, regras públicas); textos, artes e código escritos do zero no projeto.
+
+### Arquivos criados
+- `src/games/connectFourEngine.ts`
+- `src/games/reversiEngine.ts`
+- `src/components/games/ConnectFourBoard.tsx`
+- `src/components/games/ReversiBoard.tsx`
+- `tests/games/connectFour.test.ts`
+- `tests/games/reversi.test.ts`
+
+### Arquivos alterados
+- `src/pages/GamePlayPage.tsx`
+- `src/services/demoData.ts`
+- `src/components/games/GameArtThumb.tsx`
+- `src/components/games/GameCoverArt.tsx`
+- `docs/obsidian/00 - Painel STARKER GAMES.md`
+- `docs/obsidian/04 - Plano de Etapas e Checklist.md`
+- `docs/obsidian/05 - Registro de Alteracoes (Changelog).md`
+
+### Validações executadas
+- `npm test` — 46 testes passando, 0 falhas.
+- `npm run build` — build de produção concluído com sucesso (apenas o aviso de tamanho do pacote principal).
+- Validação visual em Chrome headless: 360×800, 390×844 e 1280×800; jogadas reais de jogador e resposta da IA testadas nos dois jogos, sem erros de console.
+- `npm run sync:obsidian` — notas sincronizadas com o Vault.
+
+### Próximo passo recomendado
+- Testar no Android pela rede local (Ligar 4 e Reversi) e, se aprovado, seguir para os próximos clássicos de regras públicas (ex.: Batalha Naval, Mancala, Go ou Paciência).
+
+---
+
 ## [2026-12-21] Sessão 21 — Ermeson e Codex — Notificações
 
 - Removidos o link lateral e seu contador em src/layouts/AppLayout.tsx. Preservados o sino superior, o indicador de não lidas e a rota /notificacoes.

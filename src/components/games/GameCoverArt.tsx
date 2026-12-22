@@ -190,6 +190,90 @@ export function GameCoverArt({ gameId }: { gameId: string }) {
     );
   }
 
+  if (gameId === 'ligar-4') {
+    return (
+      <svg viewBox="0 0 220 110" className="h-full w-full" aria-hidden="true">
+        <defs>
+          <radialGradient id="c4Bg" cx="50%" cy="45%" r="70%">
+            <stop offset="0%" stopColor="#16418F" />
+            <stop offset="100%" stopColor="#081331" />
+          </radialGradient>
+        </defs>
+        <rect width="220" height="110" rx="12" fill="url(#c4Bg)" />
+        <g transform="translate(68 13)">
+          <rect width="84" height="84" rx="10" fill="#0C255C" stroke="#D4A94F" strokeWidth="2" />
+          {Array.from({ length: 6 }).map((_, r) =>
+            Array.from({ length: 7 }).map((__, c) => {
+              const isGoldRow = r === 3 && c >= 1 && c <= 4;
+              const isGoldExtra = r === 4 && c === 2;
+              const isBlue = (r === 1 && c === 2) || (r === 2 && c === 2) || (r === 4 && (c === 1 || c === 3)) || (r === 5 && c === 3);
+              return (
+                <g key={`${r}-${c}`}>
+                  <circle cx={9 + c * 11} cy={9 + r * 11} r="4.6" fill="#081331" />
+                  {isGoldRow || isGoldExtra ? (
+                    <circle cx={9 + c * 11} cy={9 + r * 11} r="4.1" fill="#F5D37A" />
+                  ) : null}
+                  {isBlue ? <circle cx={9 + c * 11} cy={9 + r * 11} r="4.1" fill="#38BDF8" /> : null}
+                </g>
+              );
+            })
+          )}
+        </g>
+      </svg>
+    );
+  }
+
+  if (gameId === 'reversi') {
+    return (
+      <svg viewBox="0 0 220 110" className="h-full w-full" aria-hidden="true">
+        <defs>
+          <radialGradient id="revBg" cx="50%" cy="45%" r="70%">
+            <stop offset="0%" stopColor="#1B6B3C" />
+            <stop offset="100%" stopColor="#06281A" />
+          </radialGradient>
+        </defs>
+        <rect width="220" height="110" rx="12" fill="url(#revBg)" />
+        <g transform="translate(68 13)">
+          <rect width="84" height="84" rx="8" fill="#0F4025" stroke="#D4A94F" strokeWidth="2" />
+          {Array.from({ length: 8 }).map((_, r) =>
+            Array.from({ length: 8 }).map((__, c) => (
+              <rect
+                key={`${r}-${c}`}
+                x={8 + c * 8.5}
+                y={8 + r * 8.5}
+                width="8.5"
+                height="8.5"
+                fill={(r + c) % 2 === 0 ? '#14532D' : '#0F4025'}
+              />
+            ))
+          )}
+          {[
+            { r: 2, c: 2, dark: false },
+            { r: 2, c: 5, dark: true },
+            { r: 5, c: 2, dark: true },
+            { r: 5, c: 5, dark: false },
+            { r: 3, c: 3, dark: true },
+            { r: 3, c: 4, dark: false },
+            { r: 4, c: 3, dark: false },
+            { r: 4, c: 4, dark: true },
+            { r: 1, c: 4, dark: false },
+            { r: 6, c: 3, dark: true },
+          ].map(({ r, c, dark }) => (
+            <circle
+              key={`${r}-${c}`}
+              cx={12.25 + c * 8.5}
+              cy={12.25 + r * 8.5}
+              r="3.6"
+              fill={dark ? '#1E293B' : '#F0E6D2'}
+              stroke={dark ? '#475569' : '#FFFDF8'}
+              strokeWidth="0.8"
+            />
+          ))}
+        </g>
+      </svg>
+    );
+  }
+
   return (
     <div className="flex h-full w-full items-center justify-center rounded-xl bg-gradient-to-br from-[#173A78] to-[#0A183D]">
       {gameId === 'ludo' ? (

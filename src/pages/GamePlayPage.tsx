@@ -14,9 +14,11 @@ import {
 import { CardGameTable, CARD_GAME_SLUGS } from '@/components/games/cards/CardGameTable';
 import { CheckersBoard } from '@/components/games/CheckersBoard';
 import { ChessBoard } from '@/components/games/ChessBoard';
+import { ConnectFourBoard } from '@/components/games/ConnectFourBoard';
 import { Game3DTable } from '@/components/games/Game3DTable';
 import { DominoBoard } from '@/components/games/DominoBoard';
 import { DotsAndBoxesBoard } from '@/components/games/DotsAndBoxesBoard';
+import { ReversiBoard } from '@/components/games/ReversiBoard';
 import { TicTacToeBoard } from '@/components/games/TicTacToeBoard';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
@@ -36,6 +38,12 @@ import {
   type CheckersMove,
   type CheckersState,
 } from '@/games/checkersEngine';
+import {
+  applyConnectFourDrop,
+  createConnectFourState,
+  pickConnectFourAiMove,
+  type ConnectFourState,
+} from '@/games/connectFourEngine';
 import { parseAiDifficulty } from '@/games/difficulty';
 import {
   chooseAiDominoAction,
@@ -53,6 +61,13 @@ import {
   type DotsAndBoxesState,
   type DotsMove,
 } from '@/games/dotsAndBoxesEngine';
+import {
+  applyReversiMove,
+  countReversiPieces,
+  createInitialReversiState,
+  pickReversiAiMove,
+  type ReversiState,
+} from '@/games/reversiEngine';
 import {
   evaluateTicTacToe,
   pickBestTicTacToeMove,
@@ -124,6 +139,8 @@ export function GamePlayPage() {
   const dotsMode = requestedMode;
   const chessMode = requestedMode;
   const checkersMode = requestedMode;
+  const connectFourMode = requestedMode;
+  const reversiMode = requestedMode;
 
   // Tic-Tac-Toe state
   const [tttBoard, setTttBoard] = useState<TicTacToeMark[]>(Array(9).fill(null));
@@ -152,6 +169,16 @@ export function GamePlayPage() {
     createInitialCheckersState()
   );
 
+  // Ligar 4 state
+  const [connectFourState, setConnectFourState] = useState<ConnectFourState>(() =>
+    createConnectFourState()
+  );
+
+  // Reversi state
+  const [reversiState, setReversiState] = useState<ReversiState>(() =>
+    createInitialReversiState()
+  );
+
   const aiTimeoutRef = useRef<number | null>(null);
   const recordedFinishRef = useRef(false);
 
@@ -162,7 +189,9 @@ export function GamePlayPage() {
     (game.slug === 'pontos-e-quadrados' && dotsState.winner !== null) ||
     (game.slug === 'domino' && dominoState.winner !== null) ||
     (game.slug === 'xadrez' && chessState.winner !== null) ||
-    (game.slug === 'damas' && checkersState.winner !== null);
+    (game.slug === 'damas' && checkersState.winner !== null) ||
+    (game.slug === 'ligar-4' && connectFourState.winner !== null) ||
+    (game.slug === 'reversi' && reversiState.winner !== null);
 
   // Load offline stats & check saved match on slug change
   useEffect(() => {
@@ -190,6 +219,14 @@ export function GamePlayPage() {
         setCheckersState(saved.state as unknown as CheckersState);
         setSeconds(saved.elapsedSeconds);
         notify('Partida offline retomada', 'Tabuleiro de damas restaurado.', 'info');
+      } else if (game.slug === 'ligar-4' && saved.state && 'winLine' in saved.state) {
+        setConnectFourState(saved.state as unknown as ConnectFourState);
+        setSeconds(saved.elapsedSeconds);
+        notify('Partida offline retomada', 'Tabuleiro de Ligar 4 restaurado.', 'info');
+      } else if (game.slug === 'reversi' && saved.state && 'passes' in saved.state) {
+        setReversiState(saved.state as unknown as ReversiState);
+        setSeconds(saved.elapsedSeconds);
+        notify('Partida offline retomada', 'Tabuleiro de Reversi restaurado.', 'info');
       }
     }
 
@@ -504,6 +541,105 @@ export function GamePlayPage() {
     setHistory(next.moveHistory);
   };
 
+  // ---------------- LIGAR 4 ----------------
+  const resetConnectFour = () => {
+    if (aiTimeoutRef.current) window.clearTimeout(aiTimeoutRef.current);
+    setConnectFourState(createConnectFourState());
+    setSeconds(0);
+    setHistory([]);
+    clearOfflineMatch('ligar-4');
+    recordedFinishRef.current = false;
+    setResultModal({ open: false, title: '', summary: '' });
+  };
+
+  useEffect(() => {
+    if (game.slug !== 'ligar-4') return;
+
+    if (connectFourState.winner !== null) {
+      handleMatchConcluded(
+        connectFourState.winner === 1
+          ? 'win'
+          : connectFourState.winner === 'DRAW'
+            ? 'draw'
+            : 'loss',
+        connectFourState.winner === 1
+          ? 'Quatro em linha! Vitória sua'
+          : connectFourState.winner === 'DRAW'
+            ? 'Empate no Ligar 4'
+            : 'A IA fechou quatro em linha',
+        'Partida concluída e registrada nas estatísticas offline.'
+      );
+      return;
+    }
+
+    if (connectFourMode === 'ai' && connectFourState.turn === 2) {
+      aiTimeoutRef.current = window.setTimeout(() => {
+        const col = pickConnectFourAiMove(connectFourState, aiDifficulty);
+        if (col === null) return;
+        const next = applyConnectFourDrop(connectFourState, col);
+        setConnectFourState(next);
+        setHistory(next.moveHistory);
+      }, 340);
+    }
+  }, [game.slug, connectFourState, connectFourMode]);
+
+  const handleConnectFourDrop = (col: number) => {
+    const next = applyConnectFourDrop(connectFourState, col);
+    if (next === connectFourState) return;
+    setConnectFourState(next);
+    setHistory(next.moveHistory);
+  };
+
+  // ---------------- REVERSI ----------------
+  const resetReversi = () => {
+    if (aiTimeoutRef.current) window.clearTimeout(aiTimeoutRef.current);
+    setReversiState(createInitialReversiState());
+    setSeconds(0);
+    setHistory([]);
+    clearOfflineMatch('reversi');
+    recordedFinishRef.current = false;
+    setResultModal({ open: false, title: '', summary: '' });
+  };
+
+  useEffect(() => {
+    if (game.slug !== 'reversi') return;
+
+    if (reversiState.winner !== null) {
+      const counts = countReversiPieces(reversiState.board);
+      handleMatchConcluded(
+        reversiState.winner === 1
+          ? 'win'
+          : reversiState.winner === 'DRAW'
+            ? 'draw'
+            : 'loss',
+        reversiState.winner === 1
+          ? 'Vitória no Reversi!'
+          : reversiState.winner === 'DRAW'
+            ? 'Empate no Reversi'
+            : 'A IA venceu no Reversi',
+        `Placar final: Escuro ${counts.p1} × ${counts.p2} Claro. Resultado salvo nas estatísticas offline.`
+      );
+      return;
+    }
+
+    if (reversiMode === 'ai' && reversiState.turn === 2) {
+      aiTimeoutRef.current = window.setTimeout(() => {
+        const move = pickReversiAiMove(reversiState, aiDifficulty);
+        if (!move) return;
+        const next = applyReversiMove(reversiState, move.row, move.col);
+        setReversiState(next);
+        setHistory(next.moveHistory);
+      }, 420);
+    }
+  }, [game.slug, reversiState, reversiMode]);
+
+  const handleReversiMove = (row: number, col: number) => {
+    const next = applyReversiMove(reversiState, row, col);
+    if (next === reversiState) return;
+    setReversiState(next);
+    setHistory(next.moveHistory);
+  };
+
   const handleSaveOffline = () => {
     if (game.slug === 'domino')
       saveOfflineMatch('domino', `ai-${dominoState.seats.length}p`, seconds, dominoState);
@@ -511,6 +647,10 @@ export function GamePlayPage() {
       saveOfflineMatch('pontos-e-quadrados', dotsMode, seconds, dotsState);
     else if (game.slug === 'xadrez') saveOfflineMatch('xadrez', chessMode, seconds, chessState);
     else if (game.slug === 'damas') saveOfflineMatch('damas', checkersMode, seconds, checkersState);
+    else if (game.slug === 'ligar-4')
+      saveOfflineMatch('ligar-4', connectFourMode, seconds, connectFourState);
+    else if (game.slug === 'reversi')
+      saveOfflineMatch('reversi', reversiMode, seconds, reversiState);
     notify('Progresso salvo localmente', 'Você poderá retomar esta partida mesmo sem internet.', 'success');
   };
 
@@ -711,6 +851,123 @@ export function GamePlayPage() {
       );
     }
 
+    if (game.slug === 'ligar-4') {
+      const playerTurn = connectFourState.turn === 1 && connectFourState.winner === null;
+      const rivalTurn = connectFourState.turn === 2 && connectFourState.winner === null;
+      const rivalName = connectFourMode === 'ai' ? 'IA Starker' : 'Jogador 2';
+      return (
+        <div className="mx-auto grid w-full max-w-[min(calc(100vw-8px),calc(100dvh-8.5rem),820px)] grid-cols-2 gap-2">
+          <div
+            className={`flex min-w-0 items-center gap-2 rounded-xl border px-2 py-1.5 transition-colors sm:px-2.5 ${
+              playerTurn
+                ? 'border-[#D4A94F]/70 bg-[#D4A94F]/10'
+                : 'border-[#A9B4C7]/15 bg-[#0A183D]/70'
+            }`}
+          >
+            <Avatar name={user.name} size="sm" online premiumFrame />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[11px] font-bold text-white">{user.name}</p>
+              <p className="text-[10px] text-[#A9B4C7]">
+                {playerTurn ? (
+                  <span className="font-semibold text-[#F5D37A]">Sua vez</span>
+                ) : (
+                  'Você · Dourado'
+                )}
+              </p>
+            </div>
+            <span className="h-5 w-5 shrink-0 rounded-full border border-[#FBF0B9] bg-gradient-to-br from-[#F5D37A] via-[#D4A94F] to-[#A97C25]" />
+          </div>
+          <div
+            className={`flex min-w-0 items-center justify-end gap-2 rounded-xl border px-2 py-1.5 text-right transition-colors sm:px-2.5 ${
+              rivalTurn
+                ? 'border-[#38BDF8]/70 bg-[#38BDF8]/10'
+                : 'border-[#A9B4C7]/15 bg-[#0A183D]/70'
+            }`}
+          >
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[11px] font-bold text-white">{rivalName}</p>
+              <p className="text-[10px] text-[#A9B4C7]">
+                {rivalTurn ? (
+                  <span className="font-semibold text-[#38BDF8]">
+                    {connectFourMode === 'ai' ? 'Vez da IA' : 'Vez do rival'}
+                  </span>
+                ) : (
+                  'Azul'
+                )}
+              </p>
+            </div>
+            <span className="h-5 w-5 shrink-0 rounded-full border border-[#BAE6FD] bg-gradient-to-br from-[#7DD3FC] via-[#38BDF8] to-[#0369A1]" />
+            <Avatar
+              name={rivalName}
+              size="sm"
+              colorSeed="from-[#0F2A5A] to-[#081331]"
+            />
+          </div>
+        </div>
+      );
+    }
+
+    if (game.slug === 'reversi') {
+      const counts = countReversiPieces(reversiState.board);
+      const playerTurn = reversiState.turn === 1 && reversiState.winner === null;
+      const rivalTurn = reversiState.turn === 2 && reversiState.winner === null;
+      const rivalName = reversiMode === 'ai' ? 'IA Starker' : 'Jogador 2';
+      return (
+        <div className="mx-auto grid w-full max-w-[min(calc(100vw-8px),calc(100dvh-8.5rem),820px)] grid-cols-2 gap-2">
+          <div
+            className={`flex min-w-0 items-center gap-2 rounded-xl border px-2 py-1.5 transition-colors sm:px-2.5 ${
+              playerTurn
+                ? 'border-[#D4A94F]/70 bg-[#D4A94F]/10'
+                : 'border-[#A9B4C7]/15 bg-[#0A183D]/70'
+            }`}
+          >
+            <Avatar name={user.name} size="sm" online premiumFrame />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[11px] font-bold text-white">{user.name}</p>
+              <p className="text-[10px] text-[#A9B4C7]">
+                {playerTurn ? (
+                  <span className="font-semibold text-[#F5D37A]">Sua vez · Escuro</span>
+                ) : (
+                  'Escuro'
+                )}
+              </p>
+            </div>
+            <span className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg border border-[#D4A94F]/50 bg-[#D4A94F]/10 px-1.5 font-display text-base font-extrabold tabular-nums text-[#F5D37A]">
+              {counts.p1}
+            </span>
+          </div>
+          <div
+            className={`flex min-w-0 items-center justify-end gap-2 rounded-xl border px-2 py-1.5 text-right transition-colors sm:px-2.5 ${
+              rivalTurn
+                ? 'border-[#38BDF8]/70 bg-[#38BDF8]/10'
+                : 'border-[#A9B4C7]/15 bg-[#0A183D]/70'
+            }`}
+          >
+            <span className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg border border-[#A9B4C7]/40 bg-[#0F2A5A]/70 px-1.5 font-display text-base font-extrabold tabular-nums text-white">
+              {counts.p2}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[11px] font-bold text-white">{rivalName}</p>
+              <p className="text-[10px] text-[#A9B4C7]">
+                {rivalTurn ? (
+                  <span className="font-semibold text-[#38BDF8]">
+                    {reversiMode === 'ai' ? 'Vez da IA · Claro' : 'Vez do rival · Claro'}
+                  </span>
+                ) : (
+                  'Claro'
+                )}
+              </p>
+            </div>
+            <Avatar
+              name={rivalName}
+              size="sm"
+              colorSeed="from-[#0F2A5A] to-[#081331]"
+            />
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="flex items-center justify-between gap-2 rounded-xl border border-[#A9B4C7]/15 bg-[#0A183D]/70 px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
@@ -863,6 +1120,18 @@ export function GamePlayPage() {
               theme="3d"
               onMove={handleChessMove}
             />
+          ) : game.slug === 'ligar-4' ? (
+            <ConnectFourBoard
+              state={connectFourState}
+              mode={connectFourMode}
+              onDrop={handleConnectFourDrop}
+            />
+          ) : game.slug === 'reversi' ? (
+            <ReversiBoard
+              state={reversiState}
+              mode={reversiMode}
+              onMove={handleReversiMove}
+            />
           ) : CARD_GAME_SLUGS.includes(game.slug) ? (
             <CardGameTable slug={game.slug} difficulty={aiDifficulty} />
           ) : (
@@ -932,6 +1201,8 @@ export function GamePlayPage() {
                   else if (game.slug === 'domino') resetDomino();
                   else if (game.slug === 'xadrez') resetChess();
                   else if (game.slug === 'damas') resetCheckers();
+                  else if (game.slug === 'ligar-4') resetConnectFour();
+                  else if (game.slug === 'reversi') resetReversi();
                 }}
               >
                 Reiniciar esta partida
@@ -1044,6 +1315,8 @@ export function GamePlayPage() {
                 else if (game.slug === 'domino') resetDomino(dominoState.targetScore, true);
                 else if (game.slug === 'xadrez') resetChess();
                 else if (game.slug === 'damas') resetCheckers();
+                else if (game.slug === 'ligar-4') resetConnectFour();
+                else if (game.slug === 'reversi') resetReversi();
               }}
             >
               {game.slug === 'domino' ? 'Próxima rodada' : 'Jogar novamente'}
